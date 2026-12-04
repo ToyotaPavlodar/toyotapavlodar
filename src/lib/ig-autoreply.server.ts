@@ -167,7 +167,7 @@ export async function pollInstagramComments(): Promise<{ added: number; replied:
     if (!page) continue;
     const conv: any = await (
       await fetch(
-        `${G}/${page.id}/conversations?platform=instagram&fields=updated_time,participants,messages.limit(1){message,from,created_time}&limit=50&access_token=${page.token}`,
+        `${G}/${page.id}/conversations?platform=instagram&fields=updated_time,participants,messages.limit(1){message,from}&limit=20&access_token=${page.token}`,
       )
     ).json();
     if (conv.error) {
