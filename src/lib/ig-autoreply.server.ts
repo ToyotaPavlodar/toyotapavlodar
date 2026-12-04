@@ -167,9 +167,21 @@ export async function pollInstagramComments(): Promise<{ added: number; replied:
     if (!page) continue;
     const conv: any = await (
       await fetch(
-        `${G}/${page.id}/conversations?platform=instagram&fields=updated_time,participants,messages.limit(1){message,from}&limit=20&access_token=${page.token}`,
+        `${G}/${page.id}/conversations?platform=instagram&fields=id,updated_time&limit=10&access_token=${page.token}`,
       )
     ).json();
+    // Лёгкий список + детали по каждому диалогу: запрос со вложенными сообщениями Meta обрывает по таймауту.
+    if (!conv.error) {
+      const detailed: any[] = [];
+      for (const c of conv.data ?? []) {
+        const d: any = await (
+          await fetch(`${G}/${c.id}?fields=participants,messages.limit(1){message,from}&access_token=${page.token}`)
+        ).json();
+        if (d.error) errors.push(`${acc.ig_username} диалог: ${d.error.message}`);
+        else detailed.push(d);
+      }
+      conv.data = detailed;
+    }
     if (conv.error) {
       errors.push(`${acc.ig_username} директ: ${conv.error.message}`);
       continue;
