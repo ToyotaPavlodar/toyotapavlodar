@@ -1,0 +1,2 @@
+-- lovable-cron-fallback-reviewed: Meta webhook delivery blocked until the app secret is fixed; 10-minute reply window required
+SELECT cron.schedule('sync-instagram-comments', '*/10 * * * *', $$SELECT net.http_post(url:='https://project--c76646a2-360d-4cb0-a4bd-11e5fc63ea3e.lovable.app/api/public/hooks/sync-instagram', headers:=jsonb_build_object('Content-Type','application/json','Authorization','Bearer 5244172dc180f0aabaa7c90c11de00cb63a2172ceb0044e3fea7cc4a90f97c72'), body:='{}'::jsonb, timeout_milliseconds:=120000)$$);
