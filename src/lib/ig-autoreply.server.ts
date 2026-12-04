@@ -7,15 +7,19 @@ const G = "https://graph.facebook.com/v21.0";
 const db = supabaseAdmin as unknown as { from: (t: string) => any };
 
 async function pageTokenFor(igAccountId: string): Promise<string | null> {
+  return (await pageFor(igAccountId))?.token ?? null;
+}
+
+async function pageFor(igAccountId: string): Promise<{ id: string; token: string } | null> {
   const { data } = await db.from("meta_integration").select("access_token").eq("id", 1).maybeSingle();
   const token = data?.access_token as string | undefined;
   if (!token) return null;
   let url: string | null =
-    `${G}/me/accounts?fields=access_token,instagram_business_account&limit=100&access_token=${encodeURIComponent(token)}`;
+    `${G}/me/accounts?fields=id,access_token,instagram_business_account&limit=100&access_token=${encodeURIComponent(token)}`;
   while (url) {
     const j: any = await (await fetch(url)).json();
     const hit = (j.data ?? []).find((p: any) => p.instagram_business_account?.id === igAccountId);
-    if (hit) return hit.access_token as string;
+    if (hit) return { id: hit.id as string, token: hit.access_token as string };
     url = j.paging?.next ?? null;
   }
   return null;
@@ -157,6 +161,44 @@ export async function pollInstagramComments(): Promise<{ added: number; replied:
       }
     }
   }
+  // Директ: последние диалоги (Meta отдаёт историю примерно за 30 дней). Одна карточка на собеседника.
+  for (const acc of (accounts ?? []) as Array<{ ig_account_id: string; ig_username: string | null }>) {
+    const page = await pageFor(acc.ig_account_id);
+    if (!page) continue;
+    const conv: any = await (
+      await fetch(
+        `${G}/${page.id}/conversations?platform=instagram&fields=updated_time,participants,messages.limit(1){message,from,created_time}&limit=50&access_token=${page.token}`,
+      )
+    ).json();
+    if (conv.error) {
+      errors.push(`${acc.ig_username} директ: ${conv.error.message}`);
+      continue;
+    }
+    for (const c of conv.data ?? []) {
+      const other = (c.participants?.data ?? []).find((u: any) => u.id !== acc.ig_account_id);
+      if (!other?.id) continue;
+      const last = c.messages?.data?.[0];
+      const { data: ex } = await db
+        .from("crm_deals")
+        .select("id")
+        .eq("source", "ig_direct")
+        .eq("source_ref", `igsid:${other.id}`)
+        .maybeSingle();
+      const fields = {
+        message: last?.message || "(вложение)",
+        ig_username: other.username ?? null,
+        name: other.username ?? null,
+        ig_from_id: other.id,
+        ig_account_id: acc.ig_account_id,
+      };
+      const { error } = ex
+        ? await db.from("crm_deals").update(fields).eq("id", ex.id)
+        : await db.from("crm_deals").insert({ ...fields, source: "ig_direct", stage: "ig_direct", source_ref: `igsid:${other.id}`, raw_payload: c });
+      if (error) errors.push(error.message);
+      else if (!ex) added++;
+    }
+  }
+
   await db.from("sync_log").insert({
     kind: "instagram_poll",
     status: errors.length ? "partial" : "ok",
