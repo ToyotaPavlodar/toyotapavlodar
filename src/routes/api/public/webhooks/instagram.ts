@@ -1,0 +1,120 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { createHmac, timingSafeEqual } from "crypto";
+import { initialStageForSource } from "@/lib/crm-stages";
+
+type IgBody = {
+  object?: string;
+  entry?: Array<{
+    id?: string;
+    changes?: Array<{
+      field?: string;
+      value?: { id?: string; text?: string; from?: { id?: string; username?: string }; media?: { id?: string } };
+    }>;
+    messaging?: Array<{
+      sender?: { id?: string };
+      recipient?: { id?: string };
+      timestamp?: number;
+      message?: { mid?: string; text?: string; is_echo?: boolean };
+    }>;
+  }>;
+};
+
+/** Вебхук Instagram: комментарии → столбец «Комментарии», директ → «Директ». */
+export const Route = createFileRoute("/api/public/webhooks/instagram")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const url = new URL(request.url);
+        const expected = process.env.META_WEBHOOK_VERIFY_TOKEN;
+        if (
+          url.searchParams.get("hub.mode") === "subscribe" &&
+          expected &&
+          url.searchParams.get("hub.verify_token") === expected
+        ) {
+          return new Response(url.searchParams.get("hub.challenge") ?? "", { status: 200 });
+        }
+        return new Response("forbidden", { status: 403 });
+      },
+      POST: async ({ request }) => {
+        const raw = await request.text();
+        const secret = process.env.META_APP_SECRET;
+        if (!secret) return new Response("webhook not configured", { status: 500 });
+        const sig = request.headers.get("x-hub-signature-256") ?? "";
+        const expected = "sha256=" + createHmac("sha256", secret).update(raw).digest("hex");
+        const a = Buffer.from(sig);
+        const b = Buffer.from(expected);
+        if (a.length !== b.length || !timingSafeEqual(a, b)) {
+          return new Response("bad signature", { status: 401 });
+        }
+        let body: IgBody;
+        try {
+          body = JSON.parse(raw);
+        } catch {
+          return new Response("invalid json", { status: 400 });
+        }
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        let saved = 0;
+        let failed = 0;
+        const rows: Array<Record<string, unknown>> = [];
+
+        for (const entry of body.entry ?? []) {
+          for (const ch of entry.changes ?? []) {
+            if (ch.field !== "comments" || !ch.value?.id) continue;
+            if (ch.value.from?.id && ch.value.from.id === entry.id) continue; // свой ответ
+            rows.push({
+              source: "ig_comment",
+              stage: initialStageForSource("ig_comment"),
+              source_ref: ch.value.id,
+              ig_username: ch.value.from?.username ?? null,
+              name: ch.value.from?.username ?? null,
+              message: ch.value.text ?? null,
+              raw_payload: JSON.parse(JSON.stringify(ch)),
+            });
+          }
+          for (const m of entry.messaging ?? []) {
+            if (!m.message || m.message.is_echo || !m.sender?.id) continue;
+            // Один диалог = одна карточка; новые сообщения обновляют текст.
+            rows.push({
+              source: "ig_direct",
+              stage: initialStageForSource("ig_direct"),
+              source_ref: `igsid:${m.sender.id}`,
+              message: m.message.text ?? "(вложение)",
+              raw_payload: JSON.parse(JSON.stringify(m)),
+            });
+          }
+        }
+
+        for (const row of rows) {
+          const { data: existing, error: readErr } = await supabaseAdmin
+            .from("crm_deals")
+            .select("id")
+            .eq("source", row.source as string)
+            .eq("source_ref", row.source_ref as string)
+            .maybeSingle();
+          if (readErr) {
+            failed++;
+            continue;
+          }
+          const { error } = existing
+            ? await supabaseAdmin
+                .from("crm_deals")
+                .update({ message: row.message as string, raw_payload: row.raw_payload as never })
+                .eq("id", existing.id)
+            : await supabaseAdmin.from("crm_deals").insert(row as never);
+          if (error) failed++;
+          else saved++;
+        }
+
+        if (rows.length > 0) {
+          await supabaseAdmin.from("sync_log").insert({
+            kind: "instagram_webhook",
+            status: failed ? "partial" : "ok",
+            message: `saved: ${saved}, failed: ${failed}`,
+          });
+        }
+        return new Response("ok");
+      },
+    },
+  },
+});

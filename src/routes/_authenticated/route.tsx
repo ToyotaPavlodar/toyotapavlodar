@@ -9,7 +9,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionProfile, profileDisplayName } from "@/lib/auth-hooks";
 import { Button } from "@/components/ui/button";
-import { LogOut, Table2, BarChart3, Settings as SettingsIcon } from "lucide-react";
+import { LogOut, Table2, BarChart3, Settings as SettingsIcon, KanbanSquare } from "lucide-react";
 import { toast } from "sonner";
 import logo from "@/assets/logo.png";
 
@@ -40,6 +40,7 @@ function AuthedLayout() {
 
   const navItems = [
     { to: "/leads", icon: Table2, label: "Лиды", show: true },
+    { to: "/crm", icon: KanbanSquare, label: "CRM", show: true },
     { to: "/dashboard", icon: BarChart3, label: "Дашборд", show: canDashboard },
     { to: "/settings", icon: SettingsIcon, label: "Настройки", show: isAdmin },
   ].filter((i) => i.show);
@@ -106,9 +107,12 @@ function AuthedLayout() {
             <Link to="/leads" className="flex shrink-0 items-center gap-2.5">
               <img src={logo} alt="Автодом Павлодар" className="h-9 w-auto sm:h-11" />
               <span className="hidden h-6 w-px bg-border sm:block" />
-              <span className="hidden text-sm font-semibold tracking-tight text-foreground sm:block">
-                CRM<span className="text-brand">.</span>
-              </span>
+            </Link>
+            <Link
+              to="/crm"
+              className="hidden text-sm font-semibold tracking-tight text-foreground hover:text-brand sm:block"
+            >
+              CRM<span className="text-brand">.</span>
             </Link>
             {/* Desktop nav */}
             <nav className="hidden items-center gap-1 rounded-xl border border-border/60 bg-secondary/40 p-1 md:flex">

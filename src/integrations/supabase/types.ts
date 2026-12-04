@@ -138,6 +138,79 @@ export type Database = {
           },
         ]
       }
+      crm_deals: {
+        Row: {
+          amount_kzt: number | null
+          assigned_to: string | null
+          brand_id: string | null
+          created_at: string
+          id: string
+          ig_username: string | null
+          message: string | null
+          name: string | null
+          note: string | null
+          phone: string | null
+          position: number
+          raw_payload: Json | null
+          source: string
+          source_ref: string | null
+          stage: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_kzt?: number | null
+          assigned_to?: string | null
+          brand_id?: string | null
+          created_at?: string
+          id?: string
+          ig_username?: string | null
+          message?: string | null
+          name?: string | null
+          note?: string | null
+          phone?: string | null
+          position?: number
+          raw_payload?: Json | null
+          source?: string
+          source_ref?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_kzt?: number | null
+          assigned_to?: string | null
+          brand_id?: string | null
+          created_at?: string
+          id?: string
+          ig_username?: string | null
+          message?: string | null
+          name?: string | null
+          note?: string | null
+          phone?: string | null
+          position?: number
+          raw_payload?: Json | null
+          source?: string
+          source_ref?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_deals_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "lead_assignees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_deals_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cron_secret: {
         Row: {
           created_at: string

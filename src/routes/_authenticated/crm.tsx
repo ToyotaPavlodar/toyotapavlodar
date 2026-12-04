@@ -1,0 +1,268 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { pageMeta } from "@/lib/page-meta";
+import { CRM_STAGES, type CrmStage } from "@/lib/crm-stages";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Instagram, MessageCircle, Plus, Search, Phone } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/_authenticated/crm")({
+  head: () => pageMeta("CRM — воронка сделок · Автодом Павлодар", "Воронка заявок из Instagram: комментарии, директ, переговоры и сделки."),
+  component: CrmBoard,
+});
+
+type Deal = {
+  id: string;
+  stage: CrmStage;
+  source: string;
+  name: string | null;
+  ig_username: string | null;
+  phone: string | null;
+  message: string | null;
+  note: string | null;
+  amount_kzt: number | null;
+  brand_id: string | null;
+  position: number;
+  created_at: string;
+  updated_at: string;
+};
+type Brand = { id: string; name: string };
+
+const empty = { name: "", phone: "", ig_username: "", message: "", note: "", amount_kzt: "", brand_id: "" };
+
+function CrmBoard() {
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [q, setQ] = useState("");
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overStage, setOverStage] = useState<string | null>(null);
+  const [edit, setEdit] = useState<Deal | "new" | null>(null);
+  const [form, setForm] = useState(empty);
+  const [newStage, setNewStage] = useState<CrmStage>("contacted");
+
+  const load = useCallback(async () => {
+    const all: Deal[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await supabase
+        .from("crm_deals")
+        .select("id, stage, source, name, ig_username, phone, message, note, amount_kzt, brand_id, position, created_at, updated_at")
+        .order("position", { ascending: false })
+        .range(from, from + 999);
+      if (error) {
+        toast.error("Не удалось загрузить CRM: " + error.message);
+        return;
+      }
+      all.push(...((data ?? []) as Deal[]));
+      if (!data || data.length < 1000) break;
+    }
+    setDeals(all);
+  }, []);
+
+  useEffect(() => {
+    load();
+    supabase.from("brands").select("id, name").order("sort_order").then(({ data }) => setBrands(data ?? []));
+    const ch = supabase
+      .channel("crm_deals")
+      .on("postgres_changes", { event: "*", schema: "public", table: "crm_deals" }, () => load())
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [load]);
+
+  const brandName = useMemo(() => new Map(brands.map((b) => [b.id, b.name])), [brands]);
+  const filtered = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return deals;
+    return deals.filter((d) =>
+      [d.name, d.ig_username, d.phone, d.message, d.note].some((v) => v?.toLowerCase().includes(s)),
+    );
+  }, [deals, q]);
+
+  async function moveTo(id: string, stage: CrmStage) {
+    const prev = deals;
+    const position = Date.now() / 1000;
+    setDeals((ds) => ds.map((d) => (d.id === id ? { ...d, stage, position } : d)));
+    const { error } = await supabase.from("crm_deals").update({ stage, position }).eq("id", id);
+    if (error) {
+      setDeals(prev);
+      toast.error("Не удалось переместить: " + error.message);
+    }
+  }
+
+  function openEdit(d: Deal | "new", stage?: CrmStage) {
+    setEdit(d);
+    if (stage) setNewStage(stage);
+    setForm(
+      d === "new"
+        ? empty
+        : {
+            name: d.name ?? "",
+            phone: d.phone ?? "",
+            ig_username: d.ig_username ?? "",
+            message: d.message ?? "",
+            note: d.note ?? "",
+            amount_kzt: d.amount_kzt?.toString() ?? "",
+            brand_id: d.brand_id ?? "",
+          },
+    );
+  }
+
+  async function save() {
+    const payload = {
+      name: form.name || null,
+      phone: form.phone || null,
+      ig_username: form.ig_username || null,
+      message: form.message || null,
+      note: form.note || null,
+      amount_kzt: form.amount_kzt ? Number(form.amount_kzt.replace(/\s/g, "")) : null,
+      brand_id: form.brand_id || null,
+    };
+    const { error } =
+      edit === "new"
+        ? await supabase.from("crm_deals").insert({ ...payload, source: "manual", stage: newStage })
+        : await supabase.from("crm_deals").update(payload).eq("id", (edit as Deal).id);
+    if (error) return toast.error("Не сохранено: " + error.message);
+    toast.success("Сохранено");
+    setEdit(null);
+    load();
+  }
+
+  const fmt = (n: number) => new Intl.NumberFormat("ru-RU").format(n) + " ₸";
+
+  return (
+    <div className="flex h-[calc(100vh-4rem)] flex-col px-3 py-4 sm:px-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">CRM · Воронка</h1>
+          <p className="text-sm text-muted-foreground">Перетаскивайте карточки между этапами</p>
+        </div>
+        <div className="flex gap-2">
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input className="w-56 pl-8" placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          <Button variant="brand" onClick={() => openEdit("new", "contacted")}>
+            <Plus className="mr-1 h-4 w-4" /> Новая сделка
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-1 gap-3 overflow-x-auto pb-3">
+        {CRM_STAGES.map((st) => {
+          const items = filtered.filter((d) => d.stage === st.id);
+          const sum = items.reduce((a, d) => a + (Number(d.amount_kzt) || 0), 0);
+          return (
+            <div
+              key={st.id}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setOverStage(st.id);
+              }}
+              onDragLeave={() => setOverStage(null)}
+              onDrop={() => {
+                if (dragId) moveTo(dragId, st.id);
+                setDragId(null);
+                setOverStage(null);
+              }}
+              className={`flex w-72 shrink-0 flex-col rounded-2xl border bg-secondary/40 transition-colors ${
+                overStage === st.id ? "border-brand bg-brand/5" : "border-border/70"
+              }`}
+            >
+              <div className="border-b border-border/60 p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold">{st.label}</span>
+                  <span className="rounded-full bg-card px-2 py-0.5 text-xs font-semibold">{items.length}</span>
+                </div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {st.hint}
+                  {sum > 0 ? ` · ${fmt(sum)}` : ""}
+                </div>
+              </div>
+              <div className="flex-1 space-y-2 overflow-y-auto p-2">
+                {items.map((d) => (
+                  <button
+                    key={d.id}
+                    draggable
+                    onDragStart={() => setDragId(d.id)}
+                    onClick={() => openEdit(d)}
+                    className="w-full cursor-grab rounded-xl border border-border/70 bg-card p-3 text-left shadow-xs transition hover:shadow-card active:cursor-grabbing"
+                  >
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      {d.source === "ig_comment" ? (
+                        <Instagram className="h-3.5 w-3.5 text-brand" />
+                      ) : d.source === "ig_direct" ? (
+                        <MessageCircle className="h-3.5 w-3.5 text-brand" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5" />
+                      )}
+                      {new Date(d.updated_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                      {d.brand_id && <span className="ml-auto truncate">{brandName.get(d.brand_id)}</span>}
+                    </div>
+                    <div className="mt-1 truncate font-medium">
+                      {d.name || (d.ig_username ? "@" + d.ig_username : "Без имени")}
+                    </div>
+                    {d.message && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{d.message}</p>}
+                    <div className="mt-2 flex items-center justify-between text-xs">
+                      {d.phone ? (
+                        <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{d.phone}</span>
+                      ) : <span />}
+                      {d.amount_kzt ? <span className="font-semibold">{fmt(Number(d.amount_kzt))}</span> : null}
+                    </div>
+                    <Select value={d.stage} onValueChange={(v) => moveTo(d.id, v as CrmStage)}>
+                      <SelectTrigger className="mt-2 h-7 text-xs md:hidden" onClick={(e) => e.stopPropagation()}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CRM_STAGES.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </button>
+                ))}
+                <button
+                  onClick={() => openEdit("new", st.id)}
+                  className="w-full rounded-xl border border-dashed border-border py-2 text-xs text-muted-foreground hover:bg-card"
+                >
+                  + Добавить
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <Dialog open={edit !== null} onOpenChange={(o) => !o && setEdit(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{edit === "new" ? "Новая сделка" : "Карточка клиента"}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Input placeholder="Имя" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <div className="grid grid-cols-2 gap-3">
+              <Input placeholder="Телефон" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+              <Input placeholder="Instagram ник" value={form.ig_username} onChange={(e) => setForm({ ...form, ig_username: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Select value={form.brand_id || "none"} onValueChange={(v) => setForm({ ...form, brand_id: v === "none" ? "" : v })}>
+                <SelectTrigger><SelectValue placeholder="Бренд" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Без бренда</SelectItem>
+                  {brands.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Input placeholder="Сумма, ₸" inputMode="numeric" value={form.amount_kzt} onChange={(e) => setForm({ ...form, amount_kzt: e.target.value })} />
+            </div>
+            <Textarea placeholder="Сообщение клиента" value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
+            <Textarea placeholder="Заметка менеджера" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            <Button variant="brand" onClick={save}>Сохранить</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
