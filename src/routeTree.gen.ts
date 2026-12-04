@@ -21,6 +21,7 @@ import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as ApiPublicHooksSubscribeMetaWebhooksRouteImport } from './routes/api/public/hooks/subscribe-meta-webhooks'
 import { Route as ApiPublicHooksSyncFxRouteImport } from './routes/api/public/hooks/sync-fx'
+import { Route as ApiPublicHooksSyncInstagramRouteImport } from './routes/api/public/hooks/sync-instagram'
 import { Route as ApiPublicHooksSyncMetaLeadsRouteImport } from './routes/api/public/hooks/sync-meta-leads'
 import { Route as ApiPublicHooksSyncMetaSpendRouteImport } from './routes/api/public/hooks/sync-meta-spend'
 import { Route as ApiPublicWebhooksInstagramRouteImport } from './routes/api/public/webhooks/instagram'
@@ -87,6 +88,12 @@ const ApiPublicHooksSyncFxRoute = ApiPublicHooksSyncFxRouteImport.update({
   path: '/api/public/hooks/sync-fx',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHooksSyncInstagramRoute =
+  ApiPublicHooksSyncInstagramRouteImport.update({
+    id: '/api/public/hooks/sync-instagram',
+    path: '/api/public/hooks/sync-instagram',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksSyncMetaLeadsRoute =
   ApiPublicHooksSyncMetaLeadsRouteImport.update({
     id: '/api/public/hooks/sync-meta-leads',
@@ -130,6 +137,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/api/public/hooks/subscribe-meta-webhooks': typeof ApiPublicHooksSubscribeMetaWebhooksRoute
   '/api/public/hooks/sync-fx': typeof ApiPublicHooksSyncFxRoute
+  '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-meta-leads': typeof ApiPublicHooksSyncMetaLeadsRoute
   '/api/public/hooks/sync-meta-spend': typeof ApiPublicHooksSyncMetaSpendRoute
   '/api/public/webhooks/instagram': typeof ApiPublicWebhooksInstagramRoute
@@ -148,6 +156,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/api/public/hooks/subscribe-meta-webhooks': typeof ApiPublicHooksSubscribeMetaWebhooksRoute
   '/api/public/hooks/sync-fx': typeof ApiPublicHooksSyncFxRoute
+  '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-meta-leads': typeof ApiPublicHooksSyncMetaLeadsRoute
   '/api/public/hooks/sync-meta-spend': typeof ApiPublicHooksSyncMetaSpendRoute
   '/api/public/webhooks/instagram': typeof ApiPublicWebhooksInstagramRoute
@@ -168,6 +177,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/api/public/hooks/subscribe-meta-webhooks': typeof ApiPublicHooksSubscribeMetaWebhooksRoute
   '/api/public/hooks/sync-fx': typeof ApiPublicHooksSyncFxRoute
+  '/api/public/hooks/sync-instagram': typeof ApiPublicHooksSyncInstagramRoute
   '/api/public/hooks/sync-meta-leads': typeof ApiPublicHooksSyncMetaLeadsRoute
   '/api/public/hooks/sync-meta-spend': typeof ApiPublicHooksSyncMetaSpendRoute
   '/api/public/webhooks/instagram': typeof ApiPublicWebhooksInstagramRoute
@@ -188,6 +198,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/public/hooks/subscribe-meta-webhooks'
     | '/api/public/hooks/sync-fx'
+    | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-meta-leads'
     | '/api/public/hooks/sync-meta-spend'
     | '/api/public/webhooks/instagram'
@@ -206,6 +217,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/api/public/hooks/subscribe-meta-webhooks'
     | '/api/public/hooks/sync-fx'
+    | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-meta-leads'
     | '/api/public/hooks/sync-meta-spend'
     | '/api/public/webhooks/instagram'
@@ -225,6 +237,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/api/public/hooks/subscribe-meta-webhooks'
     | '/api/public/hooks/sync-fx'
+    | '/api/public/hooks/sync-instagram'
     | '/api/public/hooks/sync-meta-leads'
     | '/api/public/hooks/sync-meta-spend'
     | '/api/public/webhooks/instagram'
@@ -241,6 +254,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiPublicHooksSubscribeMetaWebhooksRoute: typeof ApiPublicHooksSubscribeMetaWebhooksRoute
   ApiPublicHooksSyncFxRoute: typeof ApiPublicHooksSyncFxRoute
+  ApiPublicHooksSyncInstagramRoute: typeof ApiPublicHooksSyncInstagramRoute
   ApiPublicHooksSyncMetaLeadsRoute: typeof ApiPublicHooksSyncMetaLeadsRoute
   ApiPublicHooksSyncMetaSpendRoute: typeof ApiPublicHooksSyncMetaSpendRoute
   ApiPublicWebhooksInstagramRoute: typeof ApiPublicWebhooksInstagramRoute
@@ -334,6 +348,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksSyncFxRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/sync-instagram': {
+      id: '/api/public/hooks/sync-instagram'
+      path: '/api/public/hooks/sync-instagram'
+      fullPath: '/api/public/hooks/sync-instagram'
+      preLoaderRoute: typeof ApiPublicHooksSyncInstagramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/sync-meta-leads': {
       id: '/api/public/hooks/sync-meta-leads'
       path: '/api/public/hooks/sync-meta-leads'
@@ -399,6 +420,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksSubscribeMetaWebhooksRoute:
     ApiPublicHooksSubscribeMetaWebhooksRoute,
   ApiPublicHooksSyncFxRoute: ApiPublicHooksSyncFxRoute,
+  ApiPublicHooksSyncInstagramRoute: ApiPublicHooksSyncInstagramRoute,
   ApiPublicHooksSyncMetaLeadsRoute: ApiPublicHooksSyncMetaLeadsRoute,
   ApiPublicHooksSyncMetaSpendRoute: ApiPublicHooksSyncMetaSpendRoute,
   ApiPublicWebhooksInstagramRoute: ApiPublicWebhooksInstagramRoute,

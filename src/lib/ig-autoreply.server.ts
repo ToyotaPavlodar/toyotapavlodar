@@ -87,3 +87,80 @@ export async function autoReplyToComment(args: {
     await fail(e instanceof Error ? e.message : "Ошибка автоответа");
   }
 }
+
+/** Отвечаем по опросу только на свежие комментарии, чтобы при первом запуске не ответить на старые. */
+export const IG_POLL_REPLY_WINDOW_MIN = 30;
+
+/**
+ * Резервный приём без вебхука: забирает комментарии к последним постам аккаунтов из ig_autoreply,
+ * кладёт новые в CRM и отвечает на свежие (если автоответ включён).
+ */
+export async function pollInstagramComments(): Promise<{ added: number; replied: number; errors: string[] }> {
+  const { data: accounts } = await db.from("ig_autoreply").select("ig_account_id, ig_username, enabled");
+  let added = 0;
+  let replied = 0;
+  const errors: string[] = [];
+  for (const acc of (accounts ?? []) as Array<{ ig_account_id: string; ig_username: string | null; enabled: boolean }>) {
+    const token = await pageTokenFor(acc.ig_account_id);
+    if (!token) {
+      errors.push(`${acc.ig_username}: нет доступа`);
+      continue;
+    }
+    const media: any = await (
+      await fetch(
+        `${G}/${acc.ig_account_id}/media?fields=id,comments.limit(50){id,text,timestamp,from{id,username}}&limit=10&access_token=${token}`,
+      )
+    ).json();
+    if (media.error) {
+      errors.push(`${acc.ig_username}: ${media.error.message}`);
+      continue;
+    }
+    for (const m of media.data ?? []) {
+      for (const c of m.comments?.data ?? []) {
+        if (!c.from?.id || c.from.id === acc.ig_account_id) continue;
+        const { data: ins, error } = await db
+          .from("crm_deals")
+          .upsert(
+            {
+              source: "ig_comment",
+              stage: "ig_comment",
+              source_ref: c.id,
+              ig_username: c.from.username ?? null,
+              name: c.from.username ?? null,
+              message: c.text ?? null,
+              ig_from_id: c.from.id,
+              ig_account_id: acc.ig_account_id,
+              ig_media_id: m.id,
+              raw_payload: c,
+            },
+            { onConflict: "source,source_ref", ignoreDuplicates: true },
+          )
+          .select("id");
+        if (error) {
+          errors.push(error.message);
+          continue;
+        }
+        if (!ins?.length) continue;
+        added++;
+        const fresh = Date.now() - new Date(c.timestamp).getTime() < IG_POLL_REPLY_WINDOW_MIN * 60_000;
+        if (acc.enabled && fresh) {
+          await autoReplyToComment({
+            dealId: ins[0].id,
+            igAccountId: acc.ig_account_id,
+            commentId: c.id,
+            fromId: c.from.id,
+            text: c.text,
+            mediaId: m.id,
+          });
+          replied++;
+        }
+      }
+    }
+  }
+  await db.from("sync_log").insert({
+    kind: "instagram_poll",
+    status: errors.length ? "partial" : "ok",
+    message: `added: ${added}, replied: ${replied}${errors.length ? "; " + errors.join(" | ").slice(0, 300) : ""}`,
+  });
+  return { added, replied, errors };
+}
