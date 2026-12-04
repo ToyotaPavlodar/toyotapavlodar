@@ -29,6 +29,7 @@ export type Database = {
           spend_usd: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           brand_id?: string | null
           campaign_id: string
@@ -77,6 +78,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           color?: string
@@ -107,6 +109,7 @@ export type Database = {
           meta_account_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           brand_id: string
           campaign_id: string
@@ -141,6 +144,7 @@ export type Database = {
           id: number
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -160,6 +164,7 @@ export type Database = {
           source: string
           usd_kzt: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           date: string
@@ -185,6 +190,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           brand_id: string
           created_at?: string
@@ -248,6 +254,7 @@ export type Database = {
           source_ref: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           brand_id?: string | null
@@ -326,6 +333,7 @@ export type Database = {
           token_expires_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token?: string | null
           ad_accounts?: Json | null
@@ -356,6 +364,7 @@ export type Database = {
           month: string
           synced_at: string
         }
+        ComputedFields: never
         Insert: {
           brand_id: string
           conversations_started?: number
@@ -392,6 +401,7 @@ export type Database = {
           login: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           brand_id?: string | null
           created_at?: string
@@ -433,6 +443,7 @@ export type Database = {
           ran_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           kind: string
@@ -458,6 +469,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -483,6 +495,7 @@ export type Database = {
           verify_token: string | null
           waba_id: string | null
         }
+        ComputedFields: never
         Insert: {
           access_token?: string | null
           connected_at?: string | null
