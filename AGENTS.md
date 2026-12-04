@@ -13,3 +13,4 @@
 - Use the shared paginated collector for lead lists and exports; reject failed pages instead of displaying incomplete results.
 - Keep webhook addresses on the active published origin, and report synchronization failures rather than counting failed writes as success.
 - Use the shared page metadata helper in each content route to keep titles and social descriptions route-specific.
+- Instagram comment auto-replies run inside the Instagram webhook via the AI Gateway, claim each deal with auto_reply_at first so Meta retries never reply twice, and are toggled per account in ig_autoreply.

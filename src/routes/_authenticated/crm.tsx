@@ -24,6 +24,8 @@ type Deal = {
   ig_username: string | null;
   phone: string | null;
   message: string | null;
+  auto_reply?: string | null;
+  auto_reply_error?: string | null;
   note: string | null;
   amount_kzt: number | null;
   brand_id: string | null;
@@ -50,7 +52,7 @@ function CrmBoard() {
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase
         .from("crm_deals")
-        .select("id, stage, source, name, ig_username, phone, message, note, amount_kzt, brand_id, position, created_at, updated_at")
+        .select("id, stage, source, name, ig_username, phone, message, auto_reply, auto_reply_error, note, amount_kzt, brand_id, position, created_at, updated_at")
         .order("position", { ascending: false })
         .range(from, from + 999);
       if (error) {
@@ -208,6 +210,8 @@ function CrmBoard() {
                       {d.name || (d.ig_username ? "@" + d.ig_username : "Без имени")}
                     </div>
                     {d.message && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{d.message}</p>}
+                    {d.auto_reply && <p className="mt-1 line-clamp-2 rounded bg-primary/10 px-2 py-1 text-xs">🤖 {d.auto_reply}</p>}
+                    {d.auto_reply_error && !d.auto_reply && <p className="mt-1 text-xs text-destructive">Автоответ не отправлен: {d.auto_reply_error}</p>}
                     <div className="mt-2 flex items-center justify-between text-xs">
                       {d.phone ? (
                         <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{d.phone}</span>

@@ -1,0 +1,89 @@
+import { streamResponse } from "@lovable.dev/ai-gateway";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { DEFAULT_IG_AUTOREPLY_INSTRUCTIONS } from "./ig-autoreply-prompt";
+import { buildAutoReplyInput, cleanReply, shouldAutoReply } from "./ig-autoreply-rules";
+
+const G = "https://graph.facebook.com/v21.0";
+const db = supabaseAdmin as unknown as { from: (t: string) => any };
+
+async function pageTokenFor(igAccountId: string): Promise<string | null> {
+  const { data } = await db.from("meta_integration").select("access_token").eq("id", 1).maybeSingle();
+  const token = data?.access_token as string | undefined;
+  if (!token) return null;
+  let url: string | null =
+    `${G}/me/accounts?fields=access_token,instagram_business_account&limit=100&access_token=${encodeURIComponent(token)}`;
+  while (url) {
+    const j: any = await (await fetch(url)).json();
+    const hit = (j.data ?? []).find((p: any) => p.instagram_business_account?.id === igAccountId);
+    if (hit) return hit.access_token as string;
+    url = j.paging?.next ?? null;
+  }
+  return null;
+}
+
+/** Автоответ на комментарий Instagram: ИИ по инструкции салона + публичный ответ под комментарием. */
+export async function autoReplyToComment(args: {
+  dealId: string;
+  igAccountId: string;
+  commentId: string;
+  fromId?: string;
+  text?: string;
+  mediaId?: string;
+}): Promise<void> {
+  const { data: cfg } = await db.from("ig_autoreply").select("*").eq("ig_account_id", args.igAccountId).maybeSingle();
+  if (!shouldAutoReply({ igAccountId: args.igAccountId, fromId: args.fromId, text: args.text, enabled: !!cfg?.enabled })) return;
+
+  // Захват: Meta может прислать одно событие повторно — отвечаем один раз.
+  const { data: claimed } = await db
+    .from("crm_deals")
+    .update({ auto_reply_at: new Date().toISOString() })
+    .eq("id", args.dealId)
+    .is("auto_reply_at", null)
+    .select("id");
+  if (!claimed?.length) return;
+
+  const fail = async (msg: string) => {
+    await db.from("crm_deals").update({ auto_reply_error: msg.slice(0, 500) }).eq("id", args.dealId);
+  };
+  try {
+    const token = await pageTokenFor(args.igAccountId);
+    if (!token) return fail("Нет доступа к странице этого Instagram");
+    let caption: string | null = null;
+    if (args.mediaId) {
+      const m: any = await (await fetch(`${G}/${args.mediaId}?fields=caption&access_token=${token}`)).json();
+      caption = m.caption ?? null;
+    }
+    const { data: history } = await db
+      .from("crm_deals")
+      .select("message,auto_reply")
+      .eq("ig_account_id", args.igAccountId)
+      .eq("ig_from_id", args.fromId)
+      .neq("id", args.dealId)
+      .order("created_at", { ascending: false })
+      .limit(10);
+
+    const stream = await streamResponse({
+      model: "openai/gpt-6-astra",
+      instructions: (cfg?.instructions as string | null) || DEFAULT_IG_AUTOREPLY_INSTRUCTIONS,
+      input: buildAutoReplyInput(args.text ?? "", caption, ((history ?? []) as any[]).reverse()),
+    });
+    let out = "";
+    for await (const ev of stream) {
+      if (ev.type === "response.output_text.delta") out += ev.delta;
+    }
+    const reply = cleanReply(out);
+    if (!reply) return fail("ИИ вернул пустой ответ");
+
+    const res: any = await (
+      await fetch(`${G}/${args.commentId}/replies`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ message: reply, access_token: token }),
+      })
+    ).json();
+    if (res.error) return fail(`Instagram: ${res.error.message}`);
+    await db.from("crm_deals").update({ auto_reply: reply, auto_reply_error: null }).eq("id", args.dealId);
+  } catch (e) {
+    await fail(e instanceof Error ? e.message : "Ошибка автоответа");
+  }
+}

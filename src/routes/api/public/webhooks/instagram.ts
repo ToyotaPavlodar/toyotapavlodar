@@ -69,6 +69,9 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
               ig_username: ch.value.from?.username ?? null,
               name: ch.value.from?.username ?? null,
               message: ch.value.text ?? null,
+              ig_from_id: ch.value.from?.id ?? null,
+              ig_account_id: entry.id ?? null,
+              ig_media_id: ch.value.media?.id ?? null,
               raw_payload: JSON.parse(JSON.stringify(ch)),
             });
           }
@@ -80,6 +83,8 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
               stage: initialStageForSource("ig_direct"),
               source_ref: `igsid:${m.sender.id}`,
               message: m.message.text ?? "(вложение)",
+              ig_from_id: m.sender.id,
+              ig_account_id: entry.id ?? null,
               raw_payload: JSON.parse(JSON.stringify(m)),
             });
           }
@@ -96,14 +101,26 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
             failed++;
             continue;
           }
-          const { error } = existing
+          const { error, data: inserted } = existing
             ? await supabaseAdmin
                 .from("crm_deals")
                 .update({ message: row.message as string, raw_payload: row.raw_payload as never })
                 .eq("id", existing.id)
-            : await supabaseAdmin.from("crm_deals").insert(row as never);
+            : await supabaseAdmin.from("crm_deals").insert(row as never).select("id").single();
           if (error) failed++;
           else saved++;
+          const dealId = existing?.id ?? (inserted as { id?: string } | null)?.id;
+          if (!error && !existing && dealId && row.source === "ig_comment" && row.ig_account_id) {
+            const { autoReplyToComment } = await import("@/lib/ig-autoreply.server");
+            await autoReplyToComment({
+              dealId,
+              igAccountId: row.ig_account_id as string,
+              commentId: row.source_ref as string,
+              fromId: (row.ig_from_id as string) ?? undefined,
+              text: (row.message as string) ?? undefined,
+              mediaId: (row.ig_media_id as string) ?? undefined,
+            });
+          }
         }
 
         if (rows.length > 0) {

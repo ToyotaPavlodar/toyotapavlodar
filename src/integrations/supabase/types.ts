@@ -142,9 +142,15 @@ export type Database = {
         Row: {
           amount_kzt: number | null
           assigned_to: string | null
+          auto_reply: string | null
+          auto_reply_at: string | null
+          auto_reply_error: string | null
           brand_id: string | null
           created_at: string
           id: string
+          ig_account_id: string | null
+          ig_from_id: string | null
+          ig_media_id: string | null
           ig_username: string | null
           message: string | null
           name: string | null
@@ -161,9 +167,15 @@ export type Database = {
         Insert: {
           amount_kzt?: number | null
           assigned_to?: string | null
+          auto_reply?: string | null
+          auto_reply_at?: string | null
+          auto_reply_error?: string | null
           brand_id?: string | null
           created_at?: string
           id?: string
+          ig_account_id?: string | null
+          ig_from_id?: string | null
+          ig_media_id?: string | null
           ig_username?: string | null
           message?: string | null
           name?: string | null
@@ -179,9 +191,15 @@ export type Database = {
         Update: {
           amount_kzt?: number | null
           assigned_to?: string | null
+          auto_reply?: string | null
+          auto_reply_at?: string | null
+          auto_reply_error?: string | null
           brand_id?: string | null
           created_at?: string
           id?: string
+          ig_account_id?: string | null
+          ig_from_id?: string | null
+          ig_media_id?: string | null
           ig_username?: string | null
           message?: string | null
           name?: string | null
@@ -249,6 +267,31 @@ export type Database = {
           date?: string
           source?: string
           usd_kzt?: number
+        }
+        Relationships: []
+      }
+      ig_autoreply: {
+        Row: {
+          enabled: boolean
+          ig_account_id: string
+          ig_username: string | null
+          instructions: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          ig_account_id: string
+          ig_username?: string | null
+          instructions?: string | null
+          updated_at?: string
+        }
+        Update: {
+          enabled?: boolean
+          ig_account_id?: string
+          ig_username?: string | null
+          instructions?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
