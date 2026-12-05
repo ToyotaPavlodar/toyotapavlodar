@@ -167,7 +167,7 @@ export async function pollInstagramComments(): Promise<{ added: number; replied:
     if (!page) continue;
     const conv: any = await (
       await fetch(
-        `${G}/${page.id}/conversations?platform=instagram&fields=id,updated_time&limit=10&access_token=${page.token}`,
+        `${G}/${page.id}/conversations?platform=instagram&fields=id&limit=5&access_token=${page.token}`,
       )
     ).json();
     // Лёгкий список + детали по каждому диалогу: запрос со вложенными сообщениями Meta обрывает по таймауту.
