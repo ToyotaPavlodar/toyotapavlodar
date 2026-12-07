@@ -10,7 +10,7 @@ async function pageTokenFor(igAccountId: string): Promise<string | null> {
   return (await pageFor(igAccountId))?.token ?? null;
 }
 
-async function pageFor(igAccountId: string): Promise<{ id: string; token: string } | null> {
+export async function pageFor(igAccountId: string): Promise<{ id: string; token: string } | null> {
   const { data } = await db.from("meta_integration").select("access_token").eq("id", 1).maybeSingle();
   const token = data?.access_token as string | undefined;
   if (!token) return null;
@@ -197,7 +197,7 @@ export async function pollInstagramComments(): Promise<{ added: number; replied:
         .eq("source_ref", `igsid:${other.id}`)
         .maybeSingle();
       const fields = {
-        message: last?.message || "(вложение)",
+        message: last?.message || "Сообщение без текста",
         ig_username: other.username ?? null,
         name: other.username ?? null,
         ig_from_id: other.id,
@@ -208,6 +208,25 @@ export async function pollInstagramComments(): Promise<{ added: number; replied:
         : await db.from("crm_deals").insert({ ...fields, source: "ig_direct", stage: "ig_direct", source_ref: `igsid:${other.id}`, raw_payload: c });
       if (error) errors.push(error.message);
       else if (!ex) added++;
+    }
+  }
+
+  // Имена для карточек директа, у которых их ещё нет (вебхук присылает только номер собеседника).
+  const { data: nameless } = await db
+    .from("crm_deals")
+    .select("id, ig_from_id, ig_account_id")
+    .eq("source", "ig_direct")
+    .is("name", null)
+    .not("ig_from_id", "is", null)
+    .limit(20);
+  for (const d of (nameless ?? []) as Array<{ id: string; ig_from_id: string; ig_account_id: string | null }>) {
+    if (!d.ig_account_id) continue;
+    const page = await pageFor(d.ig_account_id);
+    if (!page) continue;
+    const { fetchIgProfile } = await import("./ig-thread.server");
+    const prof = await fetchIgProfile(d.ig_from_id, page.token);
+    if (prof.username || prof.name) {
+      await db.from("crm_deals").update({ name: prof.name ?? prof.username, ig_username: prof.username }).eq("id", d.id);
     }
   }
 

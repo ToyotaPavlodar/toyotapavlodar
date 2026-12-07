@@ -9,7 +9,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Instagram, MessageCircle, Plus, Search, Phone } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { getDealThread } from "@/lib/crm.functions";
+
+type Thread = Awaited<ReturnType<typeof getDealThread>>;
 
 export const Route = createFileRoute("/_authenticated/crm")({
   head: () => pageMeta("CRM — воронка сделок · Автодом Павлодар", "Воронка заявок из Instagram: комментарии, директ, переговоры и сделки."),
@@ -46,6 +51,9 @@ function CrmBoard() {
   const [edit, setEdit] = useState<Deal | "new" | null>(null);
   const [form, setForm] = useState(empty);
   const [newStage, setNewStage] = useState<CrmStage>("contacted");
+  const [thread, setThread] = useState<Thread | null>(null);
+  const [threadLoading, setThreadLoading] = useState(false);
+  const loadThread = useServerFn(getDealThread);
 
   const load = useCallback(async () => {
     const all: Deal[] = [];
@@ -100,6 +108,19 @@ function CrmBoard() {
   function openEdit(d: Deal | "new", stage?: CrmStage) {
     setEdit(d);
     if (stage) setNewStage(stage);
+    setThread(null);
+    if (d !== "new" && d.source !== "manual") {
+      setThreadLoading(true);
+      loadThread({ data: { dealId: d.id } })
+        .then((t) => {
+          setThread(t);
+          if (t.name || t.username) {
+            setForm((f) => ({ ...f, name: f.name || t.name || "", ig_username: f.ig_username || t.username || "" }));
+          }
+        })
+        .catch((e) => toast.error("Не удалось загрузить из Instagram: " + (e instanceof Error ? e.message : "")))
+        .finally(() => setThreadLoading(false));
+    }
     setForm(
       d === "new"
         ? empty
@@ -207,7 +228,7 @@ function CrmBoard() {
                       {d.brand_id && <span className="ml-auto truncate">{brandName.get(d.brand_id)}</span>}
                     </div>
                     <div className="mt-1 truncate font-medium">
-                      {d.name || (d.ig_username ? "@" + d.ig_username : "Без имени")}
+                      {d.name || (d.ig_username ? "@" + d.ig_username : d.source === "ig_direct" ? "Клиент из директа" : "Без имени")}
                     </div>
                     {d.message && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{d.message}</p>}
                     {d.auto_reply && <p className="mt-1 line-clamp-2 rounded bg-primary/10 px-2 py-1 text-xs">🤖 {d.auto_reply}</p>}
@@ -241,10 +262,96 @@ function CrmBoard() {
       </div>
 
       <Dialog open={edit !== null} onOpenChange={(o) => !o && setEdit(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>{edit === "new" ? "Новая сделка" : "Карточка клиента"}</DialogTitle>
+            <DialogTitle>
+              {edit === "new" || edit === null
+                ? "Новая сделка"
+                : edit.source === "ig_comment"
+                  ? "Комментарий в Instagram"
+                  : edit.source === "ig_direct"
+                    ? "Переписка в директе"
+                    : "Карточка клиента"}
+            </DialogTitle>
           </DialogHeader>
+          {edit !== null && edit !== "new" && edit.source !== "manual" && (
+            <div className="rounded-xl border border-border/70 bg-secondary/40 p-3 text-sm">
+              <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                {thread?.account && <span>Аккаунт: @{thread.account}</span>}
+                <span>{new Date(edit.created_at).toLocaleString("ru-RU")}</span>
+                {(thread?.username || edit.ig_username) && (
+                  <a
+                    className="ml-auto inline-flex items-center gap-1 font-medium text-brand hover:underline"
+                    href={`https://www.instagram.com/${thread?.username || edit.ig_username}/`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Профиль клиента <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+
+              {edit.source === "ig_comment" && (
+                <>
+                  {(thread?.caption || thread?.image) && (
+                    <div className="mb-3 flex gap-3 rounded-lg bg-card p-2">
+                      {thread.image && <img src={thread.image} alt="" className="h-16 w-16 shrink-0 rounded-md object-cover" />}
+                      <div className="min-w-0">
+                        <div className="text-xs text-muted-foreground">Публикация</div>
+                        <p className="line-clamp-3 text-xs">{thread.caption}</p>
+                      </div>
+                    </div>
+                  )}
+                  <div className="rounded-lg bg-card p-2">
+                    <div className="text-xs font-semibold">@{edit.ig_username ?? "клиент"}</div>
+                    <p className="whitespace-pre-wrap">{edit.message}</p>
+                  </div>
+                  {thread?.items.map((it, i) => (
+                    <div key={i} className={`ml-6 mt-2 rounded-lg p-2 ${it.mine ? "bg-primary/10" : "bg-card"}`}>
+                      <div className="text-xs font-semibold">
+                        @{it.author ?? "ответ"}
+                        {it.at && <span className="ml-2 font-normal text-muted-foreground">{new Date(it.at).toLocaleString("ru-RU")}</span>}
+                      </div>
+                      <p className="whitespace-pre-wrap">{it.text}</p>
+                    </div>
+                  ))}
+                  {!threadLoading && thread && thread.items.length === 0 && edit.auto_reply && (
+                    <div className="ml-6 mt-2 rounded-lg bg-primary/10 p-2">
+                      <div className="text-xs font-semibold">🤖 Автоответ</div>
+                      <p className="whitespace-pre-wrap">{edit.auto_reply}</p>
+                    </div>
+                  )}
+                  {thread?.permalink && (
+                    <Button asChild variant="outline" size="sm" className="mt-3">
+                      <a href={thread.permalink} target="_blank" rel="noreferrer">
+                        Открыть публикацию в Instagram <ExternalLink className="ml-1 h-3.5 w-3.5" />
+                      </a>
+                    </Button>
+                  )}
+                </>
+              )}
+
+              {edit.source === "ig_direct" && (
+                <div className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+                  {thread?.items.map((it, i) => (
+                    <div
+                      key={i}
+                      className={`max-w-[80%] rounded-2xl px-3 py-2 ${it.mine ? "self-end bg-primary/10" : "self-start bg-card"}`}
+                    >
+                      <p className="whitespace-pre-wrap">{it.text}</p>
+                      {it.at && <div className="mt-0.5 text-[10px] text-muted-foreground">{new Date(it.at).toLocaleString("ru-RU")}</div>}
+                    </div>
+                  ))}
+                  {!threadLoading && (!thread || thread.items.length === 0) && (
+                    <div className="self-start rounded-2xl bg-card px-3 py-2">{edit.message}</div>
+                  )}
+                </div>
+              )}
+
+              {threadLoading && <p className="mt-2 text-xs text-muted-foreground">Загружаю из Instagram…</p>}
+              {thread?.error && <p className="mt-2 text-xs text-destructive">{thread.error}</p>}
+            </div>
+          )}
           <div className="grid gap-3">
             <Input placeholder="Имя" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <div className="grid grid-cols-2 gap-3">

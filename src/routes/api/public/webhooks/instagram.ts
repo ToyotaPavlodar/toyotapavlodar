@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 import { initialStageForSource } from "@/lib/crm-stages";
+import { directMessageText } from "@/lib/ig-direct-text";
 
 type IgBody = {
   object?: string;
@@ -14,7 +15,7 @@ type IgBody = {
       sender?: { id?: string };
       recipient?: { id?: string };
       timestamp?: number;
-      message?: { mid?: string; text?: string; is_echo?: boolean };
+      message?: { mid?: string; text?: string; is_echo?: boolean; attachments?: Array<{ type?: string }> };
     }>;
   }>;
 };
@@ -82,7 +83,7 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
               source: "ig_direct",
               stage: initialStageForSource("ig_direct"),
               source_ref: `igsid:${m.sender.id}`,
-              message: m.message.text ?? "(вложение)",
+              message: directMessageText(m.message.text, m.message.attachments),
               ig_from_id: m.sender.id,
               ig_account_id: entry.id ?? null,
               raw_payload: JSON.parse(JSON.stringify(m)),
@@ -110,6 +111,23 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
           if (error) failed++;
           else saved++;
           const dealId = existing?.id ?? (inserted as { id?: string } | null)?.id;
+          if (!error && !existing && dealId && row.source === "ig_direct" && row.ig_account_id && row.ig_from_id) {
+            // Имя собеседника: вебхук присылает только номер, имя спрашиваем у Instagram.
+            try {
+              const { pageFor } = await import("@/lib/ig-autoreply.server");
+              const { fetchIgProfile } = await import("@/lib/ig-thread.server");
+              const page = await pageFor(row.ig_account_id as string);
+              const prof = page ? await fetchIgProfile(row.ig_from_id as string, page.token) : null;
+              if (prof && (prof.username || prof.name)) {
+                await supabaseAdmin
+                  .from("crm_deals")
+                  .update({ name: prof.name ?? prof.username, ig_username: prof.username })
+                  .eq("id", dealId);
+              }
+            } catch {
+              // имя подтянется при следующей проверке
+            }
+          }
           if (!error && !existing && dealId && row.source === "ig_comment" && row.ig_account_id) {
             const { autoReplyToComment } = await import("@/lib/ig-autoreply.server");
             await autoReplyToComment({
