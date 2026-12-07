@@ -142,6 +142,8 @@ export type Database = {
         Row: {
           amount_kzt: number | null
           assigned_to: string | null
+          auto_dm: string | null
+          auto_dm_error: string | null
           auto_reply: string | null
           auto_reply_at: string | null
           auto_reply_error: string | null
@@ -167,6 +169,8 @@ export type Database = {
         Insert: {
           amount_kzt?: number | null
           assigned_to?: string | null
+          auto_dm?: string | null
+          auto_dm_error?: string | null
           auto_reply?: string | null
           auto_reply_at?: string | null
           auto_reply_error?: string | null
@@ -191,6 +195,8 @@ export type Database = {
         Update: {
           amount_kzt?: number | null
           assigned_to?: string | null
+          auto_dm?: string | null
+          auto_dm_error?: string | null
           auto_reply?: string | null
           auto_reply_at?: string | null
           auto_reply_error?: string | null
@@ -272,6 +278,8 @@ export type Database = {
       }
       ig_autoreply: {
         Row: {
+          dm_enabled: boolean
+          dm_text: string | null
           enabled: boolean
           ig_account_id: string
           ig_username: string | null
@@ -280,6 +288,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          dm_enabled?: boolean
+          dm_text?: string | null
           enabled?: boolean
           ig_account_id: string
           ig_username?: string | null
@@ -287,6 +297,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          dm_enabled?: boolean
+          dm_text?: string | null
           enabled?: boolean
           ig_account_id?: string
           ig_username?: string | null

@@ -1,7 +1,7 @@
 import { streamResponse } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { DEFAULT_IG_AUTOREPLY_INSTRUCTIONS } from "./ig-autoreply-prompt";
-import { buildAutoReplyInput, cleanReply, shouldAutoReply } from "./ig-autoreply-rules";
+import { buildAutoReplyInput, cleanReply, DM_INPUT_SUFFIX, dmText, shouldAutoReply } from "./ig-autoreply-rules";
 
 const G = "https://graph.facebook.com/v21.0";
 const db = supabaseAdmin as unknown as { from: (t: string) => any };
@@ -50,8 +50,9 @@ export async function autoReplyToComment(args: {
     await db.from("crm_deals").update({ auto_reply_error: msg.slice(0, 500) }).eq("id", args.dealId);
   };
   try {
-    const token = await pageTokenFor(args.igAccountId);
-    if (!token) return fail("Нет доступа к странице этого Instagram");
+    const page = await pageFor(args.igAccountId);
+    const token = page?.token;
+    if (!page || !token) return fail("Нет доступа к странице этого Instagram");
     let caption: string | null = null;
     if (args.mediaId) {
       const m: any = await (await fetch(`${G}/${args.mediaId}?fields=caption&access_token=${token}`)).json();
@@ -66,16 +67,17 @@ export async function autoReplyToComment(args: {
       .order("created_at", { ascending: false })
       .limit(10);
 
-    const stream = await streamResponse({
-      model: "openai/gpt-6-astra",
-      instructions: (cfg?.instructions as string | null) || DEFAULT_IG_AUTOREPLY_INSTRUCTIONS,
-      input: buildAutoReplyInput(args.text ?? "", caption, ((history ?? []) as any[]).reverse()),
-    });
-    let out = "";
-    for await (const ev of stream) {
-      if (ev.type === "response.output_text.delta") out += ev.delta;
-    }
-    const reply = cleanReply(out);
+    const instructions = (cfg?.instructions as string | null) || DEFAULT_IG_AUTOREPLY_INSTRUCTIONS;
+    const input = buildAutoReplyInput(args.text ?? "", caption, ((history ?? []) as any[]).reverse());
+    const ask = async (text: string) => {
+      const stream = await streamResponse({ model: "openai/gpt-6-astra", instructions, input: text });
+      let out = "";
+      for await (const ev of stream) {
+        if (ev.type === "response.output_text.delta") out += ev.delta;
+      }
+      return out;
+    };
+    const reply = cleanReply(await ask(input));
     if (!reply) return fail("ИИ вернул пустой ответ");
 
     const res: any = await (
@@ -87,6 +89,27 @@ export async function autoReplyToComment(args: {
     ).json();
     if (res.error) return fail(`Instagram: ${res.error.message}`);
     await db.from("crm_deals").update({ auto_reply: reply, auto_reply_error: null }).eq("id", args.dealId);
+
+    // Личное сообщение в директ тому же человеку (Instagram разрешает одно на комментарий).
+    if (cfg?.dm_enabled) {
+      const dmFail = (msg: string) => db.from("crm_deals").update({ auto_dm_error: msg.slice(0, 500) }).eq("id", args.dealId);
+      try {
+        const template = cfg.dm_text as string | null;
+        const dm = dmText(template, template?.trim() ? null : await ask(`${input}\n\nПубличный ответ уже отправлен: ${reply}${DM_INPUT_SUFFIX}`));
+        if (!dm) return void (await dmFail("ИИ вернул пустое сообщение"));
+        const sent: any = await (
+          await fetch(`${G}/${page.id}/messages?access_token=${encodeURIComponent(token)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ recipient: { comment_id: args.commentId }, message: { text: dm } }),
+          })
+        ).json();
+        if (sent.error) await dmFail(`Instagram: ${sent.error.message}`);
+        else await db.from("crm_deals").update({ auto_dm: dm, auto_dm_error: null }).eq("id", args.dealId);
+      } catch (e) {
+        await dmFail(e instanceof Error ? e.message : "Ошибка отправки в директ");
+      }
+    }
   } catch (e) {
     await fail(e instanceof Error ? e.message : "Ошибка автоответа");
   }
