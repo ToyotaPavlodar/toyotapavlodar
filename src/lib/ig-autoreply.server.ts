@@ -211,23 +211,17 @@ export async function pollInstagramComments(): Promise<{ added: number; replied:
     }
   }
 
-  // Имена для карточек директа, у которых их ещё нет (вебхук присылает только номер собеседника).
+  // Карточки директа без имени: вебхук присылает только номер собеседника, остальное берём из переписки.
   const { data: nameless } = await db
     .from("crm_deals")
-    .select("id, ig_from_id, ig_account_id")
+    .select("id, source, source_ref, name, ig_username, phone, ig_from_id, ig_account_id, ig_media_id, message")
     .eq("source", "ig_direct")
     .is("name", null)
     .not("ig_from_id", "is", null)
     .limit(20);
-  for (const d of (nameless ?? []) as Array<{ id: string; ig_from_id: string; ig_account_id: string | null }>) {
-    if (!d.ig_account_id) continue;
-    const page = await pageFor(d.ig_account_id);
-    if (!page) continue;
-    const { fetchIgProfile } = await import("./ig-thread.server");
-    const prof = await fetchIgProfile(d.ig_from_id, page.token);
-    if (prof.username || prof.name) {
-      await db.from("crm_deals").update({ name: prof.name ?? prof.username, ig_username: prof.username }).eq("id", d.id);
-    }
+  if (nameless?.length) {
+    const { loadDealThread } = await import("./ig-thread.server");
+    for (const d of nameless) await loadDealThread(d);
   }
 
   await db.from("sync_log").insert({

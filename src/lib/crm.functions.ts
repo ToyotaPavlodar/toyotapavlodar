@@ -10,7 +10,7 @@ export const getDealThread = createServerFn({ method: "POST" })
     const sb = context.supabase as unknown as { from: (t: string) => any };
     const { data: deal, error } = await sb
       .from("crm_deals")
-      .select("id, source, source_ref, name, ig_username, ig_from_id, ig_account_id, ig_media_id, message")
+      .select("id, source, source_ref, name, ig_username, phone, ig_from_id, ig_account_id, ig_media_id, message")
       .eq("id", data.dealId)
       .maybeSingle();
     if (error) throw new Error(error.message);

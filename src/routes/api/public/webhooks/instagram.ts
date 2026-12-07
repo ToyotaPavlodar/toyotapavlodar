@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 import { initialStageForSource } from "@/lib/crm-stages";
-import { directMessageText } from "@/lib/ig-direct-text";
+import { directMessageText, isDirectPlaceholder } from "@/lib/ig-direct-text";
 
 type IgBody = {
   object?: string;
@@ -105,27 +105,29 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
           const { error, data: inserted } = existing
             ? await supabaseAdmin
                 .from("crm_deals")
-                .update({ message: row.message as string, raw_payload: row.raw_payload as never })
+                // Служебное сообщение без текста не должно затирать настоящий текст клиента.
+                .update(
+                  row.source === "ig_direct" && isDirectPlaceholder(row.message as string)
+                    ? { raw_payload: row.raw_payload as never }
+                    : { message: row.message as string, raw_payload: row.raw_payload as never },
+                )
                 .eq("id", existing.id)
             : await supabaseAdmin.from("crm_deals").insert(row as never).select("id").single();
           if (error) failed++;
           else saved++;
           const dealId = existing?.id ?? (inserted as { id?: string } | null)?.id;
-          if (!error && !existing && dealId && row.source === "ig_direct" && row.ig_account_id && row.ig_from_id) {
-            // Имя собеседника: вебхук присылает только номер, имя спрашиваем у Instagram.
+          if (!error && dealId && row.source === "ig_direct" && row.ig_account_id && row.ig_from_id) {
+            // Вебхук присылает только номер собеседника: имя, телефон и текст заявки берём из переписки.
             try {
-              const { pageFor } = await import("@/lib/ig-autoreply.server");
-              const { fetchIgProfile } = await import("@/lib/ig-thread.server");
-              const page = await pageFor(row.ig_account_id as string);
-              const prof = page ? await fetchIgProfile(row.ig_from_id as string, page.token) : null;
-              if (prof && (prof.username || prof.name)) {
-                await supabaseAdmin
-                  .from("crm_deals")
-                  .update({ name: prof.name ?? prof.username, ig_username: prof.username })
-                  .eq("id", dealId);
-              }
+              const { loadDealThread } = await import("@/lib/ig-thread.server");
+              const { data: full } = await supabaseAdmin
+                .from("crm_deals")
+                .select("id, source, source_ref, name, ig_username, phone, ig_from_id, ig_account_id, ig_media_id, message")
+                .eq("id", dealId)
+                .maybeSingle();
+              if (full) await loadDealThread(full);
             } catch {
-              // имя подтянется при следующей проверке
+              // подтянется при следующей проверке или при открытии карточки
             }
           }
           if (!error && !existing && dealId && row.source === "ig_comment" && row.ig_account_id) {

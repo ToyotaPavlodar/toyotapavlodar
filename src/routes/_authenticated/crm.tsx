@@ -114,9 +114,13 @@ function CrmBoard() {
       loadThread({ data: { dealId: d.id } })
         .then((t) => {
           setThread(t);
-          if (t.name || t.username) {
-            setForm((f) => ({ ...f, name: f.name || t.name || "", ig_username: f.ig_username || t.username || "" }));
-          }
+          setForm((f) => ({
+            ...f,
+            name: f.name || t.name || "",
+            ig_username: f.ig_username || t.username || "",
+            phone: f.phone || t.phone || "",
+            message: t.kind === "direct" && t.message ? t.message : f.message,
+          }));
         })
         .catch((e) => toast.error("Не удалось загрузить из Instagram: " + (e instanceof Error ? e.message : "")))
         .finally(() => setThreadLoading(false));

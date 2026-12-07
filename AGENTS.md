@@ -15,4 +15,4 @@
 - Use the shared page metadata helper in each content route to keep titles and social descriptions route-specific.
 - Instagram comment auto-replies run inside the Instagram webhook via the AI Gateway, claim each deal with auto_reply_at first so Meta retries never reply twice, and are toggled per account in ig_autoreply.
 - Instagram comments are also polled every 10 minutes (sync-instagram hook) as a fallback while Meta webhooks cannot be verified; poll replies only to comments under 30 minutes old so old comments never get answered.
-- CRM card details (post, comment replies, Direct thread, client name) are read live from Instagram through getDealThread, which checks the card with the signed-in user's own access first; only names are stored back, so threads never go stale.
+- CRM card details (post, comment replies, Direct thread) are read live from Instagram through getDealThread, which checks the card with the signed-in user's own access first; only the client's name, nick, phone and last text are stored back (never over a value already set), so threads never go stale. Textless Direct events never overwrite a card's real text.
