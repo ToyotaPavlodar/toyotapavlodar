@@ -1,0 +1,1 @@
+UPDATE public.ig_autoreply SET enabled = false, dm_enabled = false WHERE ig_account_id = '17841400181672129';
