@@ -278,34 +278,48 @@ export type Database = {
       }
       ig_autoreply: {
         Row: {
+          brand_id: string | null
           dm_enabled: boolean
           dm_text: string | null
           enabled: boolean
           ig_account_id: string
           ig_username: string | null
           instructions: string | null
+          tg_chat_id: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          brand_id?: string | null
           dm_enabled?: boolean
           dm_text?: string | null
           enabled?: boolean
           ig_account_id: string
           ig_username?: string | null
           instructions?: string | null
+          tg_chat_id?: string | null
           updated_at?: string
         }
         Update: {
+          brand_id?: string | null
           dm_enabled?: boolean
           dm_text?: string | null
           enabled?: boolean
           ig_account_id?: string
           ig_username?: string | null
           instructions?: string | null
+          tg_chat_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ig_autoreply_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lead_assignees: {
         Row: {
@@ -676,7 +690,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "operator" | "marketer" | "manager"
-      lead_source: "meta_lead_form" | "whatsapp" | "manual"
+      lead_source: "meta_lead_form" | "whatsapp" | "manual" | "instagram"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -805,7 +819,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "operator", "marketer", "manager"],
-      lead_source: ["meta_lead_form", "whatsapp", "manual"],
+      lead_source: ["meta_lead_form", "whatsapp", "manual", "instagram"],
     },
   },
 } as const

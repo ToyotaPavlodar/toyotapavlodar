@@ -130,6 +130,23 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
               // подтянется при следующей проверке или при открытии карточки
             }
           }
+          if (!error && row.source === "ig_direct" && row.ig_account_id && row.ig_from_id) {
+            // Клиент прислал номер телефона — заводим лид в разделе «Лиды» своего бренда.
+            try {
+              const { leadFromDirectMessage } = await import("@/lib/ig-direct-lead.server");
+              const m = row.raw_payload as { message?: { mid?: string; text?: string } };
+              const res = await leadFromDirectMessage({
+                igAccountId: row.ig_account_id as string,
+                senderId: row.ig_from_id as string,
+                text: m.message?.text,
+                mid: m.message?.mid,
+                dealId,
+              });
+              if (res === "failed") failed++;
+            } catch {
+              failed++;
+            }
+          }
           if (!error && !existing && dealId && row.source === "ig_comment" && row.ig_account_id) {
             const { autoReplyToComment } = await import("@/lib/ig-autoreply.server");
             await autoReplyToComment({
