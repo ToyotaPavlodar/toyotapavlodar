@@ -16,4 +16,8 @@
 - [x] Leads not arriving: Meta re-sync found nothing missing; daily pattern and ad spend normal.
 - [ ] Bot not answering: CRM auto-reply is off on all accounts by owner's choice (n8n answers); waiting for owner's decision. n8n itself is not visible from here.
 - [ ] Signed-out open of /leads logs a recoverable hydration error on the published build before redirecting to /auth (not reproduced in dev).
-- [ ] Connect n8n (owner's connect attempt fails with an error; diagnose from the screenshot).
+- [x] Connect n8n (connection "Тойота н8н", chat-only; instance URL must be the root address).
+- [x] Inspect n8n: workflow "Instagram AI: комменты + директ (Тойота · Лексус · АСП)" is active, no failed runs; comment replies work (replied 06:46 UTC Dec 8).
+- [ ] Direct bot gets no real messages: its "DM Webhook" (ig-dm-incoming, x-bot-secret header) only received dry tests; nothing forwards real Direct messages to it. Waiting for owner's decision: CRM forwards incoming Direct (and echoes) to the bot.
+- [ ] n8n Config crm_lead_url / crm_lead_secret are empty (lead hand-off to CRM not connected); CRM already creates leads from Direct messages with a phone itself.
+- [ ] Revise the n8n spec file after the decision (task B direction changes: CRM -> n8n).
