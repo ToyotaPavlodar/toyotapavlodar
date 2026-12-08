@@ -1,3 +1,4 @@
+import { BUSINESS_TZ } from "@/lib/month-range";
 import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -795,7 +796,7 @@ function LeadsPage() {
             Показано <b className="text-foreground">{filtered.length}</b> из {stats.total}
             {lastSync && (
               <span className="ml-2 hidden text-xs opacity-70 sm:inline">
-                · обновлено {lastSync.toLocaleTimeString("ru-RU")}
+                · обновлено {lastSync.toLocaleTimeString("ru-RU", { timeZone: BUSINESS_TZ })}
               </span>
             )}
           </div>
@@ -944,7 +945,7 @@ const LeadItem = memo(function LeadItem({
     (comment: string) => onSaveComment(l.id, comment),
     [l.id, onSaveComment],
   );
-  const dateShort = new Date(l.created_at).toLocaleString("ru-RU", {
+  const dateShort = new Date(l.created_at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ,
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
@@ -1054,10 +1055,10 @@ const LeadItem = memo(function LeadItem({
         <div className={`${CELL} text-[11px] tabular-nums text-muted-foreground`}>
           <div className="leading-tight">
             <div>
-              {new Date(l.created_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit" })}
+              {new Date(l.created_at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ, day: "2-digit", month: "2-digit" })}
             </div>
             <div>
-              {new Date(l.created_at).toLocaleString("ru-RU", {
+              {new Date(l.created_at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ,
                 hour: "2-digit",
                 minute: "2-digit",
               })}

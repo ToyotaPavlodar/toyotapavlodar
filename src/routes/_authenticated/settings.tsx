@@ -1,3 +1,4 @@
+import { BUSINESS_TZ } from "@/lib/month-range";
 import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, useMemo, Fragment } from "react";
@@ -1218,7 +1219,7 @@ function MetaTab() {
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>
-                Подключено {new Date(intg.connected_at).toLocaleString("ru-RU")} · Meta User ID:{" "}
+                Подключено {new Date(intg.connected_at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ })} · Meta User ID:{" "}
                 {intg.meta_user_id} · кабинетов: {accounts.length}
               </span>
             </div>
@@ -1734,7 +1735,7 @@ function WhatsAppTab() {
           {cfg?.connected_at && (
             <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
               <CheckCircle2 className="h-4 w-4 shrink-0" /> Настроено{" "}
-              {new Date(cfg.connected_at).toLocaleString("ru-RU")}
+              {new Date(cfg.connected_at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ })}
             </div>
           )}
           <form onSubmit={submit} className="grid grid-cols-1 md:grid-cols-2 gap-3">

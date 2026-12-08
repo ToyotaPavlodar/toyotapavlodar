@@ -1,3 +1,4 @@
+import { BUSINESS_TZ } from "@/lib/month-range";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -255,7 +256,7 @@ function CrmBoard() {
                       ) : (
                         <Plus className="h-3.5 w-3.5" />
                       )}
-                      {new Date(d.updated_at).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                      {new Date(d.updated_at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
                       {d.brand_id && <span className="ml-auto truncate">{brandName.get(d.brand_id)}</span>}
                     </div>
                     <div className="mt-1 truncate font-medium">
@@ -311,7 +312,7 @@ function CrmBoard() {
             <div className="rounded-xl border border-border/70 bg-secondary/40 p-3 text-sm">
               <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 {thread?.account && <span>Аккаунт: @{thread.account}</span>}
-                <span>{new Date(edit.created_at).toLocaleString("ru-RU")}</span>
+                <span>{new Date(edit.created_at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ })}</span>
                 {(thread?.username || edit.ig_username) && (
                   <a
                     className="ml-auto inline-flex items-center gap-1 font-medium text-brand hover:underline"
@@ -343,7 +344,7 @@ function CrmBoard() {
                     <div key={i} className={`ml-6 mt-2 rounded-lg p-2 ${it.mine ? "bg-primary/10" : "bg-card"}`}>
                       <div className="text-xs font-semibold">
                         @{it.author ?? "ответ"}
-                        {it.at && <span className="ml-2 font-normal text-muted-foreground">{new Date(it.at).toLocaleString("ru-RU")}</span>}
+                        {it.at && <span className="ml-2 font-normal text-muted-foreground">{new Date(it.at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ })}</span>}
                       </div>
                       <p className="whitespace-pre-wrap">{it.text}</p>
                     </div>
@@ -381,7 +382,7 @@ function CrmBoard() {
                       className={`max-w-[80%] rounded-2xl px-3 py-2 ${it.mine ? "self-end bg-primary/10" : "self-start bg-card"}`}
                     >
                       <p className="whitespace-pre-wrap">{it.text}</p>
-                      {it.at && <div className="mt-0.5 text-[10px] text-muted-foreground">{new Date(it.at).toLocaleString("ru-RU")}</div>}
+                      {it.at && <div className="mt-0.5 text-[10px] text-muted-foreground">{new Date(it.at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ })}</div>}
                     </div>
                   ))}
                   {!threadLoading && (!thread || thread.items.length === 0) && (

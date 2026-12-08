@@ -1,3 +1,4 @@
+import { BUSINESS_TZ } from "@/lib/month-range";
 import { pageMeta } from "@/lib/page-meta";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -243,7 +244,7 @@ function DashboardPage() {
         )}
         {lastUpdated && (
           <span className="rounded-lg border border-border/70 bg-card px-3 py-1.5 text-muted-foreground shadow-xs">
-            Обновлено: {lastUpdated.toLocaleTimeString("ru-RU")}
+            Обновлено: {lastUpdated.toLocaleTimeString("ru-RU", { timeZone: BUSINESS_TZ })}
           </span>
         )}
       </div>
