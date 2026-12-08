@@ -381,6 +381,9 @@ function CrmBoard() {
                       key={i}
                       className={`max-w-[80%] rounded-2xl px-3 py-2 ${it.mine ? "self-end bg-primary/10" : "self-start bg-card"}`}
                     >
+                      <div className="text-[11px] font-semibold text-muted-foreground">
+                        {it.mine ? `Ответ @${thread.account ?? "аккаунта"}` : `Клиент @${thread.username ?? edit.ig_username ?? "клиент"}`}
+                      </div>
                       <p className="whitespace-pre-wrap">{it.text}</p>
                       {it.at && <div className="mt-0.5 text-[10px] text-muted-foreground">{new Date(it.at).toLocaleString("ru-RU", { timeZone: BUSINESS_TZ })}</div>}
                     </div>
