@@ -177,6 +177,14 @@ export async function syncMetaMessagingMonth(
   return { rows: upserted };
 }
 
+async function preservedPageSubscriptions(pageId: string, token: string): Promise<string> {
+  const res = await fetch(`https://graph.facebook.com/v21.0/${pageId}/subscribed_apps?fields=subscribed_fields&access_token=${encodeURIComponent(token)}`);
+  if (!res.ok) throw new Error("Не удалось проверить подписки страницы Meta");
+  const json = await res.json() as { data?: Array<{ subscribed_fields?: string[] }>; error?: unknown };
+  if (json.error) throw new Error("Не удалось проверить подписки страницы Meta");
+  return [...new Set(["leadgen", ...(json.data ?? []).flatMap(x => x.subscribed_fields ?? [])])].join(",");
+}
+
 /** Подписать все Facebook-страницы кабинетов на webhook leadgen (мгновенные лиды). */
 export async function subscribePagesToLeadgenWebhook(): Promise<{
   subscribed: number;
@@ -222,7 +230,8 @@ export async function subscribePagesToLeadgenWebhook(): Promise<{
     const subRes = await fetch(`https://graph.facebook.com/v21.0/${pageId}/subscribed_apps`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ subscribed_fields: "leadgen", access_token: pageToken }),
+      // Preserve existing subscriptions; a nightly Lead Ads refresh must not remove messages.
+      body: new URLSearchParams({ subscribed_fields: await preservedPageSubscriptions(pageId, pageToken), access_token: pageToken }),
     });
     const subJson = (await subRes.json()) as { success?: boolean; error?: { message: string } };
     if (!subRes.ok || subJson.error) {
@@ -262,7 +271,7 @@ async function buildCampaignPageMap(
     `https://graph.facebook.com/v21.0/${accountId}/adsets?fields=campaign_id,promoted_object&limit=500&access_token=${encodeURIComponent(token)}`;
   while (url) {
     const res = await fetch(url);
-    if (!res.ok) break;
+    if (!res.ok) throw new Error("Не удалось загрузить все страницы Meta");
     const json = (await res.json()) as {
       data?: Array<{ campaign_id?: string; promoted_object?: { page_id?: string } }>;
       paging?: { next?: string };
@@ -434,7 +443,7 @@ export async function listPageTokens(userToken: string): Promise<Map<string, str
     `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token&limit=200&access_token=${encodeURIComponent(userToken)}`;
   while (url) {
     const res = await fetch(url);
-    if (!res.ok) break;
+    if (!res.ok) throw new Error("Не удалось загрузить все страницы Meta");
     const json = (await res.json()) as {
       data?: Array<{ id: string; access_token?: string }>;
       paging?: { next?: string };

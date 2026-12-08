@@ -7,7 +7,8 @@ describe("lead from instagram direct", () => {
     const text = "Айдар 8 701 123 45 67";
     const p = findKzPhone(text);
     assert.equal(p?.phone, "+77011234567");
-    assert.equal(nameNearPhone(text, p!.raw), "Айдар");
+    if (!p) throw new Error("Expected phone");
+    assert.equal(nameNearPhone(text, p.raw), "Айдар");
   });
   it("reads every Kazakhstan phone format", () => {
     for (const t of ["+7 701 123 45 67", "8 (701) 123-45-67", "87011234567", "701 123 45 67", "77011234567", "+7(701)1234567"]) {

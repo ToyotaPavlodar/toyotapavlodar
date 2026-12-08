@@ -22,7 +22,7 @@ export function nameNearPhone(text: string | null | undefined, rawPhone: string)
   if (words.length > 6) return null;
   const name = words.filter((w) => !NOT_A_NAME.test(w));
   if (name.length < 1 || name.length > 3 || name.some((w) => w.length < 2)) return null;
-  return name.map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+  return name.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 }
 
 /** Имя лида: из сообщения → из формы Instagram → имя профиля → @ник. */

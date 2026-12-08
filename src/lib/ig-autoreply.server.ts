@@ -184,53 +184,44 @@ export async function pollInstagramComments(): Promise<{ added: number; replied:
       }
     }
   }
-  // Директ: последние диалоги (Meta отдаёт историю примерно за 30 дней). Одна карточка на собеседника.
+  // Read every returned conversation/message page; never treat a failed page as a complete import.
+  const readPages = async (first: string): Promise<any[]> => {
+    const rows: any[] = [];
+    let url: string | null = first;
+    const visited = new Set<string>();
+    while (url) {
+      if (visited.has(url)) throw new Error("Instagram repeated a pagination cursor");
+      visited.add(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      const j: any = await res.json();
+      if (!res.ok || j.error || !Array.isArray(j.data)) throw new Error(j.error?.message ?? "Instagram pagination failed");
+      rows.push(...j.data);
+      url = j.paging?.next ?? null;
+    }
+    return rows;
+  };
+  const { ingestDirectMessage } = await import("./ig-direct-ingest.server");
   for (const acc of (accounts ?? []) as Array<{ ig_account_id: string; ig_username: string | null }>) {
-    const page = await pageFor(acc.ig_account_id);
-    if (!page) continue;
-    const conv: any = await (
-      await fetch(
-        `${G}/${page.id}/conversations?platform=instagram&fields=id&limit=5&access_token=${page.token}`,
-      )
-    ).json();
-    // Лёгкий список + детали по каждому диалогу: запрос со вложенными сообщениями Meta обрывает по таймауту.
-    if (!conv.error) {
-      const detailed: any[] = [];
-      for (const c of conv.data ?? []) {
-        const d: any = await (
-          await fetch(`${G}/${c.id}?fields=participants,messages.limit(1){message,from}&access_token=${page.token}`)
-        ).json();
-        if (d.error) errors.push(`${acc.ig_username} диалог: ${d.error.message}`);
-        else detailed.push(d);
+    try {
+      const page = await pageFor(acc.ig_account_id);
+      if (!page) throw new Error("нет доступа к странице");
+      const conversations = await readPages(`${G}/${page.id}/conversations?platform=instagram&fields=id,participants&limit=50&access_token=${encodeURIComponent(page.token)}`);
+      for (const conversation of conversations) {
+        const other = (conversation.participants?.data ?? []).find((u: any) => u.id !== acc.ig_account_id && u.id !== page.id);
+        if (!other?.id) continue;
+        const messages = await readPages(`${G}/${conversation.id}/messages?fields=id,message,from,created_time&limit=50&access_token=${encodeURIComponent(page.token)}`);
+        messages.sort((a,b) => (a.created_time ?? "").localeCompare(b.created_time ?? ""));
+        for (const msg of messages) {
+          // Bot/account messages must never become the client's text or a lead.
+          if (msg.from?.id !== other.id || !msg.id) continue;
+          try {
+            await ingestDirectMessage({ account: acc.ig_account_id, sender: other.id, mid: msg.id,
+              text: msg.message ?? "", sentAt: msg.created_time, name: other.name, username: other.username });
+          } catch { errors.push(`${acc.ig_username}: сообщение не сохранено`); }
+        }
       }
-      conv.data = detailed;
-    }
-    if (conv.error) {
-      errors.push(`${acc.ig_username} директ: ${conv.error.message}`);
-      continue;
-    }
-    for (const c of conv.data ?? []) {
-      const other = (c.participants?.data ?? []).find((u: any) => u.id !== acc.ig_account_id);
-      if (!other?.id) continue;
-      const last = c.messages?.data?.[0];
-      const { data: ex } = await db
-        .from("crm_deals")
-        .select("id")
-        .eq("source", "ig_direct")
-        .eq("source_ref", `igsid:${other.id}`)
-        .maybeSingle();
-      const fields = {
-        message: last?.message || "Сообщение без текста",
-        ig_username: other.username ?? null,
-        name: other.username ?? null,
-        ig_from_id: other.id,
-        ig_account_id: acc.ig_account_id,
-      };
-      const { error } = ex
-        ? await db.from("crm_deals").update(fields).eq("id", ex.id)
-        : await db.from("crm_deals").insert({ ...fields, source: "ig_direct", stage: "ig_direct", source_ref: `igsid:${other.id}`, raw_payload: c });
-      if (error) errors.push(error.message);
-      else if (!ex) added++;
+    } catch (e) {
+      errors.push(`${acc.ig_username} директ: ${e instanceof Error ? e.message : "ошибка загрузки"}`);
     }
   }
 

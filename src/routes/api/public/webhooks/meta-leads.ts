@@ -187,7 +187,7 @@ export const Route = createFileRoute("/api/public/webhooks/meta-leads")({
           });
         }
 
-        return new Response("ok");
+        return new Response(failed || skippedNoToken ? "retry" : "ok", { status: failed || skippedNoToken ? 503 : 200 });
       },
     },
   },

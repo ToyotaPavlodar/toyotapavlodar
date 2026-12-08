@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 import { initialStageForSource } from "@/lib/crm-stages";
-import { directMessageText, isDirectPlaceholder } from "@/lib/ig-direct-text";
 
 type IgBody = {
   object?: string;
@@ -78,16 +77,15 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
           }
           for (const m of entry.messaging ?? []) {
             if (!m.message || m.message.is_echo || !m.sender?.id) continue;
-            // Один диалог = одна карточка; новые сообщения обновляют текст.
-            rows.push({
-              source: "ig_direct",
-              stage: initialStageForSource("ig_direct"),
-              source_ref: `igsid:${m.sender.id}`,
-              message: directMessageText(m.message.text, m.message.attachments),
-              ig_from_id: m.sender.id,
-              ig_account_id: entry.id ?? null,
-              raw_payload: JSON.parse(JSON.stringify(m)),
-            });
+            if (!entry.id || m.sender.id === entry.id) continue;
+            try {
+              const { ingestDirectMessage } = await import("@/lib/ig-direct-ingest.server");
+              if (!m.message.mid) { failed++; continue; }
+              await ingestDirectMessage({ account: entry.id, sender: m.sender.id, mid: m.message.mid,
+                text: m.message.text ?? "", attachments: m.message.attachments,
+                sentAt: m.timestamp ? new Date(m.timestamp).toISOString() : undefined });
+              saved++;
+            } catch { failed++; }
           }
         }
 
@@ -105,48 +103,12 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
           const { error, data: inserted } = existing
             ? await supabaseAdmin
                 .from("crm_deals")
-                // Служебное сообщение без текста не должно затирать настоящий текст клиента.
-                .update(
-                  row.source === "ig_direct" && isDirectPlaceholder(row.message as string)
-                    ? { raw_payload: row.raw_payload as never }
-                    : { message: row.message as string, raw_payload: row.raw_payload as never },
-                )
+                .update({ message: row.message as string, raw_payload: row.raw_payload as never })
                 .eq("id", existing.id)
             : await supabaseAdmin.from("crm_deals").insert(row as never).select("id").single();
           if (error) failed++;
           else saved++;
           const dealId = existing?.id ?? (inserted as { id?: string } | null)?.id;
-          if (!error && dealId && row.source === "ig_direct" && row.ig_account_id && row.ig_from_id) {
-            // Вебхук присылает только номер собеседника: имя, телефон и текст заявки берём из переписки.
-            try {
-              const { loadDealThread } = await import("@/lib/ig-thread.server");
-              const { data: full } = await supabaseAdmin
-                .from("crm_deals")
-                .select("id, source, source_ref, name, ig_username, phone, ig_from_id, ig_account_id, ig_media_id, message")
-                .eq("id", dealId)
-                .maybeSingle();
-              if (full) await loadDealThread(full);
-            } catch {
-              // подтянется при следующей проверке или при открытии карточки
-            }
-          }
-          if (!error && row.source === "ig_direct" && row.ig_account_id && row.ig_from_id) {
-            // Клиент прислал номер телефона — заводим лид в разделе «Лиды» своего бренда.
-            try {
-              const { leadFromDirectMessage } = await import("@/lib/ig-direct-lead.server");
-              const m = row.raw_payload as { message?: { mid?: string; text?: string } };
-              const res = await leadFromDirectMessage({
-                igAccountId: row.ig_account_id as string,
-                senderId: row.ig_from_id as string,
-                text: m.message?.text,
-                mid: m.message?.mid,
-                dealId,
-              });
-              if (res === "failed") failed++;
-            } catch {
-              failed++;
-            }
-          }
           if (!error && !existing && dealId && row.source === "ig_comment" && row.ig_account_id) {
             const { autoReplyToComment } = await import("@/lib/ig-autoreply.server");
             await autoReplyToComment({
@@ -160,14 +122,14 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
           }
         }
 
-        if (rows.length > 0) {
+        if (rows.length > 0 || saved || failed) {
           await supabaseAdmin.from("sync_log").insert({
             kind: "instagram_webhook",
             status: failed ? "partial" : "ok",
             message: `saved: ${saved}, failed: ${failed}`,
           });
         }
-        return new Response("ok");
+        return new Response(failed ? "retry" : "ok", { status: failed ? 503 : 200 });
       },
     },
   },

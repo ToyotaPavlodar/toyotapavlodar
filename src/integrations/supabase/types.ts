@@ -321,6 +321,68 @@ export type Database = {
           },
         ]
       }
+      ig_direct_messages: {
+        Row: {
+          brand_id: string
+          created_at: string
+          id: string
+          ig_account_id: string
+          lead_id: string | null
+          mid: string
+          sender_id: string
+          sent_at: string
+          text: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand_id: string
+          created_at?: string
+          id?: string
+          ig_account_id: string
+          lead_id?: string | null
+          mid: string
+          sender_id: string
+          sent_at: string
+          text: string
+          updated_at?: string
+        }
+        Update: {
+          brand_id?: string
+          created_at?: string
+          id?: string
+          ig_account_id?: string
+          lead_id?: string | null
+          mid?: string
+          sender_id?: string
+          sent_at?: string
+          text?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ig_direct_messages_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ig_direct_messages_ig_account_id_fkey"
+            columns: ["ig_account_id"]
+            isOneToOne: false
+            referencedRelation: "ig_autoreply"
+            referencedColumns: ["ig_account_id"]
+          },
+          {
+            foreignKeyName: "ig_direct_messages_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_assignees: {
         Row: {
           brand_id: string
@@ -382,6 +444,7 @@ export type Database = {
           event_created: boolean | null
           id: string
           interest: string | null
+          last_inbound_at: string | null
           meta_account_id: string | null
           meta_ad_id: string | null
           meta_adset_id: string | null
@@ -408,6 +471,7 @@ export type Database = {
           event_created?: boolean | null
           id?: string
           interest?: string | null
+          last_inbound_at?: string | null
           meta_account_id?: string | null
           meta_ad_id?: string | null
           meta_adset_id?: string | null
@@ -433,6 +497,7 @@ export type Database = {
           event_created?: boolean | null
           id?: string
           interest?: string | null
+          last_inbound_at?: string | null
           meta_account_id?: string | null
           meta_ad_id?: string | null
           meta_adset_id?: string | null
@@ -681,6 +746,20 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      ingest_ig_direct_message: {
+        Args: {
+          p_account: string
+          p_at: string
+          p_city: string
+          p_mid: string
+          p_name: string
+          p_phone: string
+          p_sender: string
+          p_text: string
+          p_username: string
+        }
+        Returns: Json
       }
       lead_visible_to_user: {
         Args: { _brand_id: string; _user_id: string }
