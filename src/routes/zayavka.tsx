@@ -3,13 +3,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2 } from "lucide-react";
 import logo from "@/assets/logo.png";
+import toyotaLogo from "@/assets/toyota_center_pavlodar.jpg.asset.json";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { pageMeta } from "@/lib/page-meta";
 import { submitZayavka } from "@/lib/zayavka.functions";
-import { maskKzPhone, parseIgNick, parseZayavkaBrand, ZAYAVKA_BRANDS, zayavkaSchema } from "@/lib/zayavka";
+import { maskKzPhone, parseIgNick, parseZayavkaBrand, ZAYAVKA_BRANDS, zayavkaSchema, type ZayavkaBrand } from "@/lib/zayavka";
 
 export const Route = createFileRoute("/zayavka")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -23,9 +24,13 @@ export const Route = createFileRoute("/zayavka")({
   component: ZayavkaPage,
 });
 
+/** Brand logos provided by the owner; brands without one show the dealer logo. */
+const BRAND_LOGOS: Partial<Record<ZayavkaBrand, string>> = { toyota: toyotaLogo.url };
+
 function ZayavkaPage() {
   const { brand, ig } = Route.useSearch();
   const info = brand ? ZAYAVKA_BRANDS[brand] : null;
+  const brandLogo = brand ? BRAND_LOGOS[brand] : undefined;
   const send = useServerFn(submitZayavka);
   const startedAt = useRef(0);
   const [name, setName] = useState("");
@@ -74,8 +79,12 @@ function ZayavkaPage() {
         <div className="h-1.5" style={{ backgroundColor: info?.color ?? "var(--brand)" }} />
         <div className="px-5 pb-6 pt-5 sm:px-7">
           <div className="flex flex-col items-center text-center">
-            <img src={logo} alt="Автодом Павлодар" width={160} height={160} className="h-28 w-28 object-contain" fetchPriority="high" />
-            <h1 className="-mt-3 text-xl font-semibold leading-tight">{info?.title ?? "Автодом Павлодар"}</h1>
+            {brandLogo ? (
+              <img src={brandLogo} alt="" width={981} height={280} className="mb-4 h-auto w-full max-w-72 rounded-xl" fetchPriority="high" />
+            ) : (
+              <img src={logo} alt="Автодом Павлодар" width={160} height={160} className="-mb-3 h-28 w-28 object-contain" fetchPriority="high" />
+            )}
+            <h1 className="text-xl font-semibold leading-tight">{info?.title ?? "Автодом Павлодар"}</h1>
           </div>
 
           {!info ? (
