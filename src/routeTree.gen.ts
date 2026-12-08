@@ -19,6 +19,7 @@ import { Route as AuthenticatedCrmRouteImport } from './routes/_authenticated/cr
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/leads'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as ApiPublicInstagramBotLeadRouteImport } from './routes/api/public/instagram-bot-lead'
 import { Route as ApiPublicInstagramIntakeRouteImport } from './routes/api/public/instagram-intake'
 import { Route as ApiPublicHooksSubscribeMetaWebhooksRouteImport } from './routes/api/public/hooks/subscribe-meta-webhooks'
 import { Route as ApiPublicHooksSyncFxRouteImport } from './routes/api/public/hooks/sync-fx'
@@ -78,6 +79,12 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicInstagramBotLeadRoute =
+  ApiPublicInstagramBotLeadRouteImport.update({
+    id: '/api/public/instagram-bot-lead',
+    path: '/api/public/instagram-bot-lead',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicInstagramIntakeRoute =
   ApiPublicInstagramIntakeRouteImport.update({
     id: '/api/public/instagram-intake',
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leads': typeof AuthenticatedLeadsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/public/instagram-bot-lead': typeof ApiPublicInstagramBotLeadRoute
   '/api/public/instagram-intake': typeof ApiPublicInstagramIntakeRoute
   '/api/public/hooks/subscribe-meta-webhooks': typeof ApiPublicHooksSubscribeMetaWebhooksRoute
   '/api/public/hooks/sync-fx': typeof ApiPublicHooksSyncFxRoute
@@ -162,6 +170,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leads': typeof AuthenticatedLeadsRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/api/public/instagram-bot-lead': typeof ApiPublicInstagramBotLeadRoute
   '/api/public/instagram-intake': typeof ApiPublicInstagramIntakeRoute
   '/api/public/hooks/subscribe-meta-webhooks': typeof ApiPublicHooksSubscribeMetaWebhooksRoute
   '/api/public/hooks/sync-fx': typeof ApiPublicHooksSyncFxRoute
@@ -184,6 +193,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/api/public/instagram-bot-lead': typeof ApiPublicInstagramBotLeadRoute
   '/api/public/instagram-intake': typeof ApiPublicInstagramIntakeRoute
   '/api/public/hooks/subscribe-meta-webhooks': typeof ApiPublicHooksSubscribeMetaWebhooksRoute
   '/api/public/hooks/sync-fx': typeof ApiPublicHooksSyncFxRoute
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/leads'
     | '/settings'
+    | '/api/public/instagram-bot-lead'
     | '/api/public/instagram-intake'
     | '/api/public/hooks/subscribe-meta-webhooks'
     | '/api/public/hooks/sync-fx'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/leads'
     | '/settings'
+    | '/api/public/instagram-bot-lead'
     | '/api/public/instagram-intake'
     | '/api/public/hooks/subscribe-meta-webhooks'
     | '/api/public/hooks/sync-fx'
@@ -247,6 +259,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/leads'
     | '/_authenticated/settings'
+    | '/api/public/instagram-bot-lead'
     | '/api/public/instagram-intake'
     | '/api/public/hooks/subscribe-meta-webhooks'
     | '/api/public/hooks/sync-fx'
@@ -265,6 +278,7 @@ export interface RootRouteChildren {
   DataDeletionRoute: typeof DataDeletionRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  ApiPublicInstagramBotLeadRoute: typeof ApiPublicInstagramBotLeadRoute
   ApiPublicInstagramIntakeRoute: typeof ApiPublicInstagramIntakeRoute
   ApiPublicHooksSubscribeMetaWebhooksRoute: typeof ApiPublicHooksSubscribeMetaWebhooksRoute
   ApiPublicHooksSyncFxRoute: typeof ApiPublicHooksSyncFxRoute
@@ -347,6 +361,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/instagram-bot-lead': {
+      id: '/api/public/instagram-bot-lead'
+      path: '/api/public/instagram-bot-lead'
+      fullPath: '/api/public/instagram-bot-lead'
+      preLoaderRoute: typeof ApiPublicInstagramBotLeadRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/instagram-intake': {
       id: '/api/public/instagram-intake'
@@ -438,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   DataDeletionRoute: DataDeletionRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  ApiPublicInstagramBotLeadRoute: ApiPublicInstagramBotLeadRoute,
   ApiPublicInstagramIntakeRoute: ApiPublicInstagramIntakeRoute,
   ApiPublicHooksSubscribeMetaWebhooksRoute:
     ApiPublicHooksSubscribeMetaWebhooksRoute,

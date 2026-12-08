@@ -43,3 +43,8 @@ Run `bun test --timeout 60000 src/lib/ig-direct-intake.integration.test.ts` with
 The test creates isolated account fixtures, calls the live local endpoint, reads the persisted result, and removes its fixtures.
 After connecting n8n, send a real message from another Instagram account to each brand, confirm the n8n execution
 returns 200, and verify its lead and message in CRM. This live n8n-to-CRM step is not yet verified.
+
+## Direct bot in n8n (Dec 8)
+CRM -> n8n: every Direct event of the three mapped accounts is forwarded once to the bot's `ig-dm-incoming` webhook with the `x-bot-secret` header (`N8N_BOT_SECRET`). Fields: `ig_account_id, sender_id, recipient_id, sender_username, text, mid, timestamp, is_echo, attachments`. Failed deliveries are retried every 10 minutes for 24 hours.
+
+n8n -> CRM: `POST /api/public/instagram-bot-lead` with `Authorization: Bearer <INSTAGRAM_INTAKE_SECRET>` and `{ event, ig_account_id, ig_user_id, ig_username, brand, name, phone, interest, model, payment, summary }`. Response `{ "ok": true, "result": "created|updated|skipped" }`; `skipped` means no phone yet and no existing lead. 400 invalid fields, 401 wrong secret, 503 retry.

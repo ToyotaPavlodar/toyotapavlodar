@@ -4,7 +4,7 @@ import { fetchIgProfile } from "./ig-thread.server";
 import { parseDirectForm } from "./ig-direct-text";
 import { findKzPhone, nameNearPhone, pickLeadName } from "./ig-direct-lead";
 
-async function notifyTelegram(chatId: string | null, text: string): Promise<string> {
+export async function notifyTelegram(chatId: string | null, text: string): Promise<string> {
   const token = process.env["TELEGRAM_BOT_TOKEN"];
   if (!token || !chatId) return "telegram: не настроен";
   try {

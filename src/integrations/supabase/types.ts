@@ -321,6 +321,43 @@ export type Database = {
           },
         ]
       }
+      ig_bot_forwards: {
+        Row: {
+          attempts: number
+          created_at: string
+          ig_account_id: string
+          is_echo: boolean
+          last_error: string | null
+          mid: string
+          payload: NonNullable<Json>
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          ig_account_id: string
+          is_echo?: boolean
+          last_error?: string | null
+          mid: string
+          payload: NonNullable<Json>
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          ig_account_id?: string
+          is_echo?: boolean
+          last_error?: string | null
+          mid?: string
+          payload?: NonNullable<Json>
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ig_direct_messages: {
         Row: {
           brand_id: string
@@ -764,6 +801,18 @@ export type Database = {
       lead_visible_to_user: {
         Args: { _brand_id: string; _user_id: string }
         Returns: boolean
+      }
+      upsert_ig_bot_lead: {
+        Args: {
+          p_account: string
+          p_interest: string
+          p_name: string
+          p_phone: string
+          p_sender: string
+          p_summary: string
+          p_username: string
+        }
+        Returns: Json
       }
       user_sees_all_brands: { Args: { _user_id: string }; Returns: boolean }
     }

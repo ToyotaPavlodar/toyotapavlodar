@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac, timingSafeEqual } from "crypto";
 import { initialStageForSource } from "@/lib/crm-stages";
+import { botForwardPayload } from "@/lib/ig-bot-forward";
 
 type IgBody = {
   object?: string;
@@ -56,6 +57,8 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         let saved = 0;
         let failed = 0;
+        let botSent = 0;
+        let botFailed = 0;
         const rows: Array<Record<string, unknown>> = [];
 
         for (const entry of body.entry ?? []) {
@@ -76,16 +79,27 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
             });
           }
           for (const m of entry.messaging ?? []) {
-            if (!m.message || m.message.is_echo || !m.sender?.id) continue;
-            if (!entry.id || m.sender.id === entry.id) continue;
+            if (!m.message || !m.sender?.id || !entry.id) continue;
+            const incoming = !m.message.is_echo && m.sender.id !== entry.id;
+            if (incoming) {
+              try {
+                const { ingestDirectMessage } = await import("@/lib/ig-direct-ingest.server");
+                if (!m.message.mid) { failed++; continue; }
+                await ingestDirectMessage({ account: entry.id, sender: m.sender.id, mid: m.message.mid,
+                  text: m.message.text ?? "", attachments: m.message.attachments,
+                  sentAt: m.timestamp ? new Date(m.timestamp).toISOString() : undefined });
+                saved++;
+              } catch { failed++; continue; }
+            }
+            // The message is saved first; a bot that is down must never cost the CRM a message.
+            const payload = botForwardPayload(entry.id, m);
+            if (!payload) continue;
             try {
-              const { ingestDirectMessage } = await import("@/lib/ig-direct-ingest.server");
-              if (!m.message.mid) { failed++; continue; }
-              await ingestDirectMessage({ account: entry.id, sender: m.sender.id, mid: m.message.mid,
-                text: m.message.text ?? "", attachments: m.message.attachments,
-                sentAt: m.timestamp ? new Date(m.timestamp).toISOString() : undefined });
-              saved++;
-            } catch { failed++; }
+              const { forwardDirectToBot } = await import("@/lib/ig-bot-forward.server");
+              const result = await forwardDirectToBot(payload);
+              if (result === "sent") botSent++;
+              else if (result === "failed") botFailed++;
+            } catch { botFailed++; }
           }
         }
 
@@ -122,11 +136,12 @@ export const Route = createFileRoute("/api/public/webhooks/instagram")({
           }
         }
 
-        if (rows.length > 0 || saved || failed) {
+        if (rows.length > 0 || saved || failed || botSent || botFailed) {
           await supabaseAdmin.from("sync_log").insert({
             kind: "instagram_webhook",
-            status: failed ? "partial" : "ok",
-            message: `saved: ${saved}, failed: ${failed}`,
+            status: failed || botFailed ? "partial" : "ok",
+            message: `saved: ${saved}, failed: ${failed}` +
+              (botSent || botFailed ? `; bot: sent ${botSent}, failed ${botFailed} (failed ones are retried)` : ""),
           });
         }
         return new Response(failed ? "retry" : "ok", { status: failed ? 503 : 200 });

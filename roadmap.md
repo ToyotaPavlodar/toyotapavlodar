@@ -18,6 +18,8 @@
 - [ ] Signed-out open of /leads logs a recoverable hydration error on the published build before redirecting to /auth (not reproduced in dev).
 - [x] Connect n8n (connection "Тойота н8н", chat-only; instance URL must be the root address).
 - [x] Inspect n8n: workflow "Instagram AI: комменты + директ (Тойота · Лексус · АСП)" is active, no failed runs; comment replies work (replied 06:46 UTC Dec 8).
-- [ ] Direct bot gets no real messages: its "DM Webhook" (ig-dm-incoming, x-bot-secret header) only received dry tests; nothing forwards real Direct messages to it. Waiting for owner's decision: CRM forwards incoming Direct (and echoes) to the bot.
-- [ ] n8n Config crm_lead_url / crm_lead_secret are empty (lead hand-off to CRM not connected); CRM already creates leads from Direct messages with a phone itself.
-- [x] Revised n8n spec (v2): owner chose that the specialist configures Direct delivery to the bot; waiting for the specialist's answers (variant A or B).
+- [x] Specialist chose: CRM forwards Direct to the n8n bot. Built forwarding (claim-once, retries) and the bot-lead endpoint; 43 tests pass incl. live local bot-lead integration.
+- [ ] N8N_BOT_SECRET must be entered by the owner (value comes from the specialist); forwarding stays off until then.
+- [ ] Owner needs the INSTAGRAM_INTAKE_SECRET value for n8n Credentials (hidden once saved; regenerate via the secure form and copy).
+- [ ] Publish, then live check with the specialist: real Direct message reaches the bot, bot replies, bot lead reaches CRM.
+- [ ] Meta refused the message_echoes subscription (permissions error 1929002): whether manager replies reach CRM/bot as echoes is unconfirmed.
