@@ -12,7 +12,7 @@ import { Instagram, MessageCircle, Plus, Search, Phone } from "lucide-react";
 import { ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { getDealThread } from "@/lib/crm.functions";
+import { getDealThread, sendDealReply } from "@/lib/crm.functions";
 
 type Thread = Awaited<ReturnType<typeof getDealThread>>;
 
@@ -56,6 +56,30 @@ function CrmBoard() {
   const [thread, setThread] = useState<Thread | null>(null);
   const [threadLoading, setThreadLoading] = useState(false);
   const loadThread = useServerFn(getDealThread);
+  const sendReply = useServerFn(sendDealReply);
+  const [reply, setReply] = useState("");
+  const [replying, setReplying] = useState(false);
+
+  async function submitReply(dealId: string) {
+    const text = reply.trim();
+    if (!text || replying) return;
+    setReplying(true);
+    try {
+      const r = await sendReply({ data: { dealId, text } });
+      if (!r.ok) {
+        toast.error(r.error);
+        return;
+      }
+      setReply("");
+      setThread((t) => (t ? { ...t, items: [...t.items, { text, mine: true, author: t.account, at: new Date().toISOString() }] } : t));
+      if (r.botNotified) toast.success("Отправлено. Бот в этой переписке замолчит.");
+      else toast.warning("Отправлено клиенту, но бот пока не уведомлён — CRM повторит попытку.");
+    } catch (e) {
+      toast.error("Не удалось отправить: " + (e instanceof Error ? e.message : ""));
+    } finally {
+      setReplying(false);
+    }
+  }
 
   const load = useCallback(async () => {
     const all: Deal[] = [];
@@ -111,6 +135,7 @@ function CrmBoard() {
     setEdit(d);
     if (stage) setNewStage(stage);
     setThread(null);
+    setReply("");
     if (d !== "new" && d.source !== "manual") {
       setThreadLoading(true);
       loadThread({ data: { dealId: d.id } })
@@ -362,6 +387,26 @@ function CrmBoard() {
                   {!threadLoading && (!thread || thread.items.length === 0) && (
                     <div className="self-start rounded-2xl bg-card px-3 py-2">{edit.message}</div>
                   )}
+                </div>
+              )}
+
+              {edit.source === "ig_direct" && (
+                <div className="mt-3 grid gap-2">
+                  <Textarea
+                    value={reply}
+                    onChange={(e) => setReply(e.target.value)}
+                    placeholder="Ответ клиенту в директ"
+                    aria-label="Ответ клиенту в директ"
+                    maxLength={1000}
+                    rows={2}
+                    className="bg-card"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-muted-foreground">После вашего ответа бот молчит в этой переписке 12 часов.</span>
+                    <Button size="sm" disabled={replying || !reply.trim()} onClick={() => submitReply(edit.id)}>
+                      {replying ? "Отправляю…" : "Отправить"}
+                    </Button>
+                  </div>
                 </div>
               )}
 

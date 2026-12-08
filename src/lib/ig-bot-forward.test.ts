@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import { strict as assert } from "node:assert";
-import { botForwardPayload, botLeadInterest } from "./ig-bot-forward";
+import { botForwardPayload, botLeadInterest, managerReplyPayload } from "./ig-bot-forward";
 
 const ACCOUNT = "17841459379415413";
 
@@ -23,6 +23,13 @@ describe("Direct events forwarded to the n8n bot", () => {
     });
     assert.equal(p?.is_echo, true);
     assert.equal(p?.recipient_id, "client1");
+  });
+
+  it("tells the bot about a manager's reply sent from the CRM as an echo with Meta's message id", () => {
+    assert.deepEqual(managerReplyPayload(ACCOUNT, "client1", "m_out_1", "Здравствуйте, это менеджер", 7), {
+      ig_account_id: ACCOUNT, sender_id: ACCOUNT, recipient_id: "client1", sender_username: "",
+      text: "Здравствуйте, это менеджер", mid: "m_out_1", timestamp: 7, is_echo: true, attachments: null,
+    });
   });
 
   it("sends an empty text and the attachments for a message without text", () => {

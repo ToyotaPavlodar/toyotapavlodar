@@ -67,3 +67,21 @@ export function botLeadInterest(input: {
     .filter(Boolean);
   return parts.length ? [...new Set(parts)].join(", ").slice(0, 500) : null;
 }
+
+/**
+ * A reply a manager sent from the CRM, as the bot receives it: an echo from the
+ * salon's account to the client, with the message id Meta returned on sending.
+ */
+export function managerReplyPayload(
+  accountId: string,
+  clientId: string,
+  mid: string,
+  text: string,
+  now = Date.now(),
+): BotForwardPayload | null {
+  return botForwardPayload(
+    accountId,
+    { sender: { id: accountId }, recipient: { id: clientId }, timestamp: now, message: { mid, text, is_echo: true } },
+    now,
+  );
+}
