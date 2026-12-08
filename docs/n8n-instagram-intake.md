@@ -36,7 +36,7 @@ Enable retry on failure in n8n and retain/reprocess failed executions; never use
 
 The CRM preserves each message in `ig_direct_messages`, links prior messages when a phone arrives,
 and resolves the lead by normalized phone within its brand. Database locks serialize concurrent creation;
-an existing lead's operator notes are not overwritten. Telegram failure is logged separately from successful lead persistence.
+an existing lead's operator notes are not overwritten.
 
 ## Verification
 Run `bun test --timeout 60000 src/lib/ig-direct-intake.integration.test.ts` with the sandbox service credentials.
