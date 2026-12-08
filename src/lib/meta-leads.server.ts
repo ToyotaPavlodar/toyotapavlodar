@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Json } from "@/integrations/supabase/types";
+import { metaRefreshPatch } from "@/lib/meta-lead-merge";
 
 /** Row payload from Meta Lead Ads webhook / sync. */
 export type MetaLeadUpsert = {
@@ -21,8 +22,9 @@ export type MetaLeadUpsert = {
 };
 
 /**
- * Insert new Meta lead or refresh Meta fields on existing row.
- * CRM comment is set only on INSERT — sync must not wipe operator notes.
+ * Insert a new Meta lead, or fill what is still empty on an existing one.
+ * A repeated sync never overwrites a lead staff already work with: the comment
+ * is set only on INSERT and edited name/interest/city/brand are kept.
  */
 export async function upsertMetaLeadPreservingComment(
   row: MetaLeadUpsert,
@@ -30,26 +32,25 @@ export async function upsertMetaLeadPreservingComment(
   const { comment, ...fields } = row;
   const { data: existing, error: readErr } = await supabaseAdmin
     .from("leads")
-    .select("id")
+    .select(
+      "id,name,phone,interest,city,brand_id,meta_form_id,meta_campaign_id,meta_adset_id,meta_ad_id",
+    )
     .eq("source", row.source)
     .eq("source_ref", row.source_ref)
     .maybeSingle();
   if (readErr) return { error: readErr.message, created: false };
 
   if (existing) {
-    const { error } = await supabaseAdmin.from("leads").update(fields).eq("id", existing.id);
+    const patch = metaRefreshPatch(existing, fields);
+    if (!patch) return { error: null, created: false };
+    const { error } = await supabaseAdmin.from("leads").update(patch).eq("id", existing.id);
     return { error: error?.message ?? null, created: false };
   }
 
   const { error } = await supabaseAdmin.from("leads").insert({ ...fields, comment });
-  // Гонка двух одновременных синхронизаций: строку уже вставили — обновляем.
+  // Гонка двух одновременных синхронизаций: строку уже вставила другая — она полная.
   if (error && /duplicate key|23505|unique constraint/i.test(error.message)) {
-    const { error: updErr } = await supabaseAdmin
-      .from("leads")
-      .update(fields)
-      .eq("source", row.source)
-      .eq("source_ref", row.source_ref);
-    return { error: updErr?.message ?? null, created: false };
+    return { error: null, created: false };
   }
   return { error: error?.message ?? null, created: !error };
 }

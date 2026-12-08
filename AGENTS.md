@@ -19,3 +19,4 @@
 - After a public comment auto-reply, send the Direct follow-up as an Instagram private reply (recipient.comment_id) in the same claimed run, gated by ig_autoreply.dm_enabled, and record the outcome in auto_dm / auto_dm_error; Meta allows only one private reply per comment.
 - Persist Instagram inbound messages through ingestDirectMessage and the service-only ingest_ig_direct_message transaction, shared by Meta, polling, and authenticated n8n intake; account/message uniqueness and brand/phone locks prevent lost history and duplicate leads.
 - Keep n8n forwarding at /api/public/instagram-intake protected by INSTAGRAM_INTAKE_SECRET, with 503 on failed persistence; never change the owner's n8n webhook destination to connect it.
+- A repeated Meta lead sync fills only empty fields of an existing lead (metaRefreshPatch) and writes nothing otherwise, so staff edits survive and re-syncs do not flood realtime.
