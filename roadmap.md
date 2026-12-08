@@ -1,4 +1,6 @@
 # CRM reliability
+- [ ] Audit Meta lead intake and Instagram Direct delivery; test retries and repair confirmed losses.
+- [ ] Add secure n8n intake; connect the existing n8n webhook to CRM without changing its address (connection awaits n8n access).
 - [x] Replace the disabled webhook address shown in Settings.
 - [x] Prevent overlapping lead saves and hidden list-loading failures.
 - [x] Report failed Meta/FX synchronization accurately.
