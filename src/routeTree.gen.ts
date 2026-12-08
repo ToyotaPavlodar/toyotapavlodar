@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DataDeletionRouteImport } from './routes/data-deletion'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as ZayavkaRouteImport } from './routes/zayavka'
 import { Route as AuthenticatedCrmRouteImport } from './routes/_authenticated/crm'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedLeadsRouteImport } from './routes/_authenticated/leads'
@@ -57,6 +58,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ZayavkaRoute = ZayavkaRouteImport.update({
+  id: '/zayavka',
+  path: '/zayavka',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedCrmRoute = AuthenticatedCrmRouteImport.update({
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/data-deletion': typeof DataDeletionRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/zayavka': typeof ZayavkaRoute
   '/crm': typeof AuthenticatedCrmRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leads': typeof AuthenticatedLeadsRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/data-deletion': typeof DataDeletionRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/zayavka': typeof ZayavkaRoute
   '/crm': typeof AuthenticatedCrmRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/leads': typeof AuthenticatedLeadsRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/data-deletion': typeof DataDeletionRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
+  '/zayavka': typeof ZayavkaRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/leads': typeof AuthenticatedLeadsRoute
@@ -212,6 +221,7 @@ export interface FileRouteTypes {
     | '/data-deletion'
     | '/privacy'
     | '/terms'
+    | '/zayavka'
     | '/crm'
     | '/dashboard'
     | '/leads'
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
     | '/data-deletion'
     | '/privacy'
     | '/terms'
+    | '/zayavka'
     | '/crm'
     | '/dashboard'
     | '/leads'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/data-deletion'
     | '/privacy'
     | '/terms'
+    | '/zayavka'
     | '/_authenticated/crm'
     | '/_authenticated/dashboard'
     | '/_authenticated/leads'
@@ -278,6 +290,7 @@ export interface RootRouteChildren {
   DataDeletionRoute: typeof DataDeletionRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
+  ZayavkaRoute: typeof ZayavkaRoute
   ApiPublicInstagramBotLeadRoute: typeof ApiPublicInstagramBotLeadRoute
   ApiPublicInstagramIntakeRoute: typeof ApiPublicInstagramIntakeRoute
   ApiPublicHooksSubscribeMetaWebhooksRoute: typeof ApiPublicHooksSubscribeMetaWebhooksRoute
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/zayavka': {
+      id: '/zayavka'
+      path: '/zayavka'
+      fullPath: '/zayavka'
+      preLoaderRoute: typeof ZayavkaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/crm': {
@@ -459,6 +479,7 @@ const rootRouteChildren: RootRouteChildren = {
   DataDeletionRoute: DataDeletionRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
+  ZayavkaRoute: ZayavkaRoute,
   ApiPublicInstagramBotLeadRoute: ApiPublicInstagramBotLeadRoute,
   ApiPublicInstagramIntakeRoute: ApiPublicInstagramIntakeRoute,
   ApiPublicHooksSubscribeMetaWebhooksRoute:

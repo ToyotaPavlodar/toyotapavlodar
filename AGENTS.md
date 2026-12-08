@@ -24,3 +24,4 @@
 - Leads collected by the n8n bot arrive at /api/public/instagram-bot-lead (INSTAGRAM_INTAKE_SECRET) and go through the service-only upsert_ig_bot_lead transaction: one lead per brand and phone or Instagram client, staff-entered values are kept.
 - Manager replies from a CRM Direct card go through sendManagerReply: send via the page's Messages API, then forward to the bot with managerReplyPayload (echo, Meta's returned message_id as mid) so Meta's own echo of the same mid is deduplicated by ig_bot_forwards.
 - Show every staff-facing timestamp in BUSINESS_TZ (Pavlodar, UTC+5), never the browser time zone, so all employees see the same time.
+- The public request form /zayavka saves through submitZayavka and the service-only upsert_ig_form_lead transaction: one lead per brand and phone, staff-entered values are kept; bots are dropped by the hidden field and minimum fill time without an error, and no request rate limiting is added.

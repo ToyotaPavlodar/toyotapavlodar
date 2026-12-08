@@ -814,6 +814,16 @@ export type Database = {
         }
         Returns: Json
       }
+      upsert_ig_form_lead: {
+        Args: {
+          p_brand_code: string
+          p_interest: string
+          p_name: string
+          p_phone: string
+          p_username: string
+        }
+        Returns: Json
+      }
       user_sees_all_brands: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
