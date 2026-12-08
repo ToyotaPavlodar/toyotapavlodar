@@ -20,4 +20,4 @@
 - [x] Inspect n8n: workflow "Instagram AI: комменты + директ (Тойота · Лексус · АСП)" is active, no failed runs; comment replies work (replied 06:46 UTC Dec 8).
 - [ ] Direct bot gets no real messages: its "DM Webhook" (ig-dm-incoming, x-bot-secret header) only received dry tests; nothing forwards real Direct messages to it. Waiting for owner's decision: CRM forwards incoming Direct (and echoes) to the bot.
 - [ ] n8n Config crm_lead_url / crm_lead_secret are empty (lead hand-off to CRM not connected); CRM already creates leads from Direct messages with a phone itself.
-- [ ] Revise the n8n spec file after the decision (task B direction changes: CRM -> n8n).
+- [x] Revised n8n spec (v2): owner chose that the specialist configures Direct delivery to the bot; waiting for the specialist's answers (variant A or B).
