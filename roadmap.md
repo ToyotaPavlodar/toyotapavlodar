@@ -16,3 +16,4 @@
 - [x] Leads not arriving: Meta re-sync found nothing missing; daily pattern and ad spend normal.
 - [ ] Bot not answering: CRM auto-reply is off on all accounts by owner's choice (n8n answers); waiting for owner's decision. n8n itself is not visible from here.
 - [ ] Signed-out open of /leads logs a recoverable hydration error on the published build before redirecting to /auth (not reproduced in dev).
+- [ ] Connect n8n (owner's connect attempt fails with an error; diagnose from the screenshot).
