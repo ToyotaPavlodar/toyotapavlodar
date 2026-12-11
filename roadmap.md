@@ -1,4 +1,6 @@
 # CRM reliability
+- [ ] Set up daily CRM/bot health checks requested Dec 11 (blocked: no recurring assistant-task tool is available; an external scheduled monitor is not configured).
+- [x] Audit current lead intake, Instagram Direct forwarding and n8n replies after the Dec 10 fixes: 7 Meta leads today; Lexus forwarding sent; CRM auto-replies off; public forms open; no n8n error executions returned. Live new-client replies remain unverified; Toyota/ASP Direct absent from CRM; fallback poll reports timeouts.
 - [x] Audit Meta lead intake; reconcile seven days and restore the missing saved Direct lead.
 - [x] Add durable Instagram message history, transactional dedupe, retryable failures, and verify with 25 focused tests.
 - [x] Add and test secure n8n intake without changing the existing webhook address.
