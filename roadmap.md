@@ -25,3 +25,7 @@
 - [ ] Owner needs the INSTAGRAM_INTAKE_SECRET value for n8n Credentials (hidden once saved; regenerate via the secure form and copy).
 - [ ] Publish, then live check with the specialist: real Direct message reaches the bot, bot replies, bot lead reaches CRM.
 - [ ] Meta refused the message_echoes subscription (permissions error 1929002): whether manager replies reach CRM/bot as echoes is unconfirmed.
+
+# Toyota staff replacement (Dec 15)
+- [x] Add Темир as an active Toyota manager and deactivate Альбина without changing her 326 lead assignments.
+- [x] Create and verify Темир's separate Toyota login; disable Альбина's sign-in while retaining history (browser sign-in verified; 326 prior lead assignments preserved).
