@@ -1,4 +1,5 @@
 # CRM reliability
+- [ ] Dec 16 health check: fix n8n startup failure caused by stale trigger-node references, then verify comments, Direct and lead intake.
 - [ ] Set up daily CRM/bot health checks requested Dec 11 (blocked: no recurring assistant-task tool is available; an external scheduled monitor is not configured).
 - [x] Audit current lead intake, Instagram Direct forwarding and n8n replies after the Dec 10 fixes: 7 Meta leads today; Lexus forwarding sent; CRM auto-replies off; public forms open; no n8n error executions returned. Live new-client replies remain unverified; Toyota/ASP Direct absent from CRM; fallback poll reports timeouts.
 - [x] Audit Meta lead intake; reconcile seven days and restore the missing saved Direct lead.
